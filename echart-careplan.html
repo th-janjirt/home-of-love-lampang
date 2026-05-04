@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>e-Chart & Care Plan — Home of Love</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#F0F7F0;--surface:#FFF;--surface2:#EAF3EA;
+  --border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.14);
+  --text:#1A2E1A;--text2:#4A6050;--text3:#8AA890;
+  --green:#2E7D32;--green-l:#E8F5E9;--green-d:#1B5E20;
+  --red:#D93025;--red-l:#FDECEA;
+  --amber:#E08B00;--amber-l:#FEF3DC;
+  --blue:#1B6EBF;--blue-l:#E8F1FB;
+  --purple:#6A1B9A;--purple-l:#F3E5F5;
+  --teal:#00796B;--teal-l:#E0F2F1;
+  --r:14px;--rs:8px;
+  --font:'IBM Plex Sans Thai',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg)}
+.page{display:none;min-height:100vh;padding-bottom:80px}
+.page.active{display:block}
+.topbar{background:var(--surface);padding:14px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:10px}
+.topbar-title{font-size:16px;font-weight:600;flex:1}
+.topbar-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.back-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--border2);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .15s}
+.back-btn:active{background:var(--surface2)}
+.bottomnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:200;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;cursor:pointer;color:var(--text3);font-size:10px;font-weight:500;border:none;background:none;font-family:var(--font)}
+.nav-btn.active{color:var(--green)}
+.nav-icon{width:22px;height:22px}
+.card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:14px 16px;margin:0 16px 10px}
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px}
+.bg{background:var(--green-l);color:var(--green-d)}
+.br{background:var(--red-l);color:#9B1C15}
+.ba{background:var(--amber-l);color:#8A5700}
+.bb{background:var(--blue-l);color:var(--blue)}
+.bp{background:var(--purple-l);color:var(--purple)}
+.bt2{background:var(--teal-l);color:var(--teal)}
+.slabel{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;padding:12px 16px 5px}
+.sec-title{font-size:12px;font-weight:600;color:var(--green-d);letter-spacing:.06em;text-transform:uppercase;background:var(--green-l);padding:8px 16px;margin:14px -16px 12px}
+.fgroup{margin-bottom:13px}
+.lbl{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:4px;display:block}
+.lbl.req::after{content:' *';color:var(--red)}
+.input{width:100%;border:1px solid var(--border2);border-radius:var(--rs);padding:10px 12px;font-size:14px;color:var(--text);background:var(--surface);font-family:var(--font);outline:none;transition:border-color .15s;-webkit-appearance:none}
+.input:focus{border-color:var(--green)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.rgroup{display:flex;gap:7px;flex-wrap:wrap}
+.rbtn{flex:1;min-width:60px;border:1px solid var(--border2);border-radius:var(--rs);padding:8px 6px;text-align:center;font-size:13px;cursor:pointer;font-family:var(--font);color:var(--text2);background:var(--surface);transition:all .15s}
+.rbtn.sel{border-color:var(--green);background:var(--green-l);color:var(--green-d);font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:var(--rs);font-size:14px;font-weight:500;border:1px solid var(--border2);background:var(--surface);color:var(--text);cursor:pointer;font-family:var(--font);transition:all .15s;width:100%}
+.btn:active{transform:scale(.97)}
+.bgreen{background:var(--green);border-color:var(--green);color:white}
+.bgreen:active{background:var(--green-d)}
+.bol-green{border-color:var(--green);color:var(--green);background:var(--green-l)}
+.bred{background:var(--red-l);border-color:#F5C4C1;color:#9B1C15}
+.bpurple{background:var(--purple-l);border-color:#CE93D8;color:var(--purple)}
+.bteal{background:var(--teal-l);border-color:#80CBC4;color:var(--teal)}
+.loader{display:flex;align-items:center;justify-content:center;padding:48px;flex-direction:column;gap:10px;color:var(--text3);font-size:14px}
+.spinner{width:26px;height:26px;border:2.5px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:48px 24px;color:var(--text3)}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1A2E1A;color:white;padding:10px 18px;border-radius:20px;font-size:13px;z-index:999;opacity:0;transition:opacity .2s;pointer-events:none;max-width:320px;text-align:center}
+.toast.show{opacity:1}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;align-items:flex-end;justify-content:center;max-width:480px;margin:0 auto;left:50%;transform:translateX(-50%)}
+.modal-overlay.open{display:flex}
+.modal-sheet{background:var(--surface);border-radius:20px 20px 0 0;padding:20px;width:100%;max-height:90vh;overflow-y:auto;animation:slideUp .22s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 14px}
+.confirm-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:400;align-items:flex-end;justify-content:center;max-width:480px;margin:0 auto;left:50%;transform:translateX(-50%)}
+.confirm-overlay.open{display:flex}
+.confirm-sheet{background:var(--surface);border-radius:20px 20px 0 0;padding:22px 20px;width:100%;animation:slideUp .2s ease}
+.vital-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
+.vital-card{background:var(--surface2);border-radius:var(--rs);padding:12px;text-align:center;border:1px solid var(--border)}
+.vital-val{font-size:20px;font-weight:600;color:var(--text)}
+.vital-lbl{font-size:11px;color:var(--text3);margin-top:2px}
+.vital-unit{font-size:11px;color:var(--text2)}
+.chart-item{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:13px 15px;margin:0 16px 8px;cursor:pointer;transition:border-color .15s}
+.chart-item:active{border-color:var(--green)}
+.subpage{display:none}
+.subpage.active{display:block}
+.score-ring{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;border:4px solid}
+.barthel-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.barthel-row:last-child{border:none}
+.score-btn{width:44px;height:36px;border-radius:var(--rs);border:1px solid var(--border2);background:var(--surface);font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font);transition:all .15s}
+.score-btn.active{background:var(--green);border-color:var(--green);color:white}
+.pt-session{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:13px 15px;margin:0 16px 8px}
+.pt-session.initial{border-left:4px solid var(--purple)}
+.pt-session.treatment{border-left:4px solid var(--teal)}
+.pt-session.re_assessment{border-left:4px solid var(--amber)}
+.appt-item{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:12px 15px;margin:0 16px 8px;display:flex;gap:12px;align-items:flex-start}
+.appt-date-box{background:var(--green-l);border-radius:var(--rs);padding:8px 10px;text-align:center;flex-shrink:0;min-width:52px;border:1px solid var(--border)}
+.appt-day{font-size:20px;font-weight:700;color:var(--green-d);line-height:1}
+.appt-month{font-size:10px;color:var(--green);font-weight:500}
+.chip-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--green-l);color:var(--green-d);border-radius:20px;padding:3px 10px;font-size:12px;font-weight:500}
+.chip-x{cursor:pointer;opacity:.6;font-size:14px}
+.chip-input{border:none;outline:none;font-size:12px;font-family:var(--font);background:transparent;color:var(--text);min-width:60px}
+.chip-wrap-box{border:1px solid var(--border2);border-radius:var(--rs);padding:7px;background:var(--surface);min-height:40px;cursor:text;display:flex;flex-wrap:wrap;gap:5px}
+hr{border:none;border-top:1px solid var(--border);margin:10px 0}
+.tab-row{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border)}
+.tab-row::-webkit-scrollbar{display:none}
+.tpill{flex-shrink:0;padding:6px 13px;border-radius:20px;font-size:13px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap}
+.tpill.active{background:var(--green-l);border-color:var(--green);color:var(--green-d);font-weight:500}
+.fab{position:fixed;bottom:86px;right:calc(50% - min(480px,100vw)/2 + 16px);width:52px;height:52px;border-radius:50%;background:var(--green);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(46,125,50,.35);transition:transform .15s;z-index:50}
+.fab:active{transform:scale(.92)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- PAGE: e-CHART -->
+<div id="page-chart" class="page active">
+  <div id="chart-list-sub" class="subpage active">
+    <div class="topbar">
+      <div style="flex:1">
+        <div class="topbar-title">e-Charting</div>
+        <div class="topbar-sub" id="chart-res-name">เลือกผู้สูงอายุ</div>
+      </div>
+    </div>
+    <div style="padding:12px 16px 0">
+      <select class="input" id="chart-res-sel" onchange="loadChartList()" style="font-size:14px">
+        <option value="">เลือกผู้สูงอายุ...</option>
+      </select>
+    </div>
+    <div id="chart-list"><div class="empty"><div style="font-size:40px;margin-bottom:10px">📋</div><p>เลือกผู้สูงอายุเพื่อดูบันทึก</p></div></div>
+    <div id="fluid-summary-btn" style="display:none;padding:0 16px 8px">
+      <button class="btn bteal" onclick="showFluidSummary()" style="font-size:13px;padding:9px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M12 6v6l4 2"/></svg>
+        สรุป I&O รายสัปดาห์
+      </button>
+    </div>
+    <button class="fab" id="chart-fab" style="display:none" onclick="showChartForm(null)">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+
+  <div id="chart-form-sub" class="subpage">
+    <div class="topbar">
+      <div class="back-btn" onclick="showChartSub('list')"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg></div>
+      <div class="topbar-title" id="chart-form-title">บันทึกการดูแล</div>
+    </div>
+    <div style="padding:16px;padding-bottom:100px">
+      <div class="g2">
+        <div class="fgroup">
+          <label class="lbl">วันที่บันทึก</label>
+          <input type="date" class="input" id="cf-date">
+        </div>
+        <div class="fgroup">
+          <label class="lbl">เวลาบันทึก</label>
+          <input type="time" class="input" id="cf-time">
+        </div>
+      </div>
+      <div class="fgroup">
+        <label class="lbl req">เวร</label>
+        <div class="rgroup" id="shift-g">
+          <div class="rbtn sel" onclick="selR('shift-g',this)" style="flex:1">
+            เวรเช้า<br><span style="font-size:10px;opacity:.7">08:00 – 20:00</span>
+          </div>
+          <div class="rbtn" onclick="selR('shift-g',this)" style="flex:1">
+            เวรดึก<br><span style="font-size:10px;opacity:.7">20:00 – 08:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-title">สัญญาณชีพ</div>
+
+      <div class="g2">
+        <div class="fgroup">
+          <label class="lbl">ความดันโลหิต (Systolic)</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input type="number" class="input" id="cf-bp-sys" placeholder="120" min="50" max="250" oninput="checkVital('bp')">
+            <span style="font-size:12px;color:var(--text3);flex-shrink:0">mmHg</span>
+          </div>
+        </div>
+        <div class="fgroup">
+          <label class="lbl">ความดันโลหิต (Diastolic)</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input type="number" class="input" id="cf-bp-dia" placeholder="80" min="30" max="150" oninput="checkVital('bp')">
+            <span style="font-size:12px;color:var(--text3);flex-shrink:0">mmHg</span>
+          </div>
+        </div>
+      </div>
+      <div id="vital-bp-warn" style="display:none;font-size:12px;color:var(--red);margin:-8px 0 8px;padding:6px 10px;background:var(--red-l);border-radius:var(--rs)"></div>
+
+      <div class="g2">
+        <div class="fgroup">
+          <label class="lbl">ชีพจร (Pulse)</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input type="number" class="input" id="cf-pulse" placeholder="80" min="30" max="200" oninput="checkVital('pulse')">
+            <span style="font-size:12px;color:var(--text3);flex-shrink:0">ครั้ง/นาที</span>
+          </div>
+        </div>
+        <div class="fgroup">
+          <label class="lbl">อัตราการหายใจ (RR)</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input type="number" class="input" id="cf-rr" placeholder="18" min="5" max="50">
+            <span style="font-size:12px;color:var(--text3);flex-shrink:0">ครั้ง/นาที</span>
+          </div>
+        </div>
+      </div>
+      <div id="vital-pulse-warn" style="display:none;font-size:12px;color:var(--red);margin:-8px 0 8px;padding:6px 10px;background:var(--red-l);border-radius:var(--rs)"></div>
+
+      <div class="g2">
+        <div class="fgroup">
+          <label class="lbl">อุณหภูมิร่างกาย (Temp)</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input type="number" class="input" id="cf-temp" placeholder="37.0" min="34" max="42" step="0.1" oninput="checkVital('temp')">
+            <span style="font-size:12px;color:var(--text3);flex-shrink:0">°C</span>
+          </div>
+        </div>
+        <div class="fgroup">
+          <label class="lbl">ออกซิเจนในเลือด (SpO2)</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input type="number" class="input" id="cf-spo2" placeholder="98" min="50" max="100" oninput="checkVital('spo2')">
+            <span style="font-size:12px;color:var(--text3);flex-shrink:0">%</span>
+          </div>
+        </div>
+      </div>
+      <div id="vital-temp-warn" style="display:none;font-size:12px;color:var(--red);margin:-8px 0 8px;padding:6px 10px;background:var(--red-l);border-radius:var(--rs)"></div>
+      <div id="vital-spo2-warn" style="display:none;font-size:12px;color:var(--amber);margin:-8px 0 8px;padding:6px 10px;background:var(--amber-l);border-radius:var(--rs)"></div>
+
+      <div class="g2">
+        <div class="fgroup">
+          <label class="lbl">น้ำหนัก (Weight)</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input type="number" class="input" id="cf-weight" placeholder="60.0" min="20" max="200" step="0.1" oninput="checkVital('spo2')">
+            <span style="font-size:12px;color:var(--text3);flex-shrink:0">กก.</span>
+          </div>
+        </div>
+        <div class="fgroup">
+          <label class="lbl">ส่วนสูง (Height)</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input type="number" class="input" id="cf-height" placeholder="160" min="100" max="220" oninput="checkVital('spo2')">
+            <span style="font-size:12px;color:var(--text3);flex-shrink:0">ซม.</span>
+          </div>
+        </div>
+      </div>
+      <div id="bmi-display" style="display:none;background:var(--surface2);border-radius:var(--rs);padding:10px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:13px;color:var(--text2)">BMI</span>
+        <span style="font-size:16px;font-weight:600" id="bmi-val">—</span>
+        <span style="font-size:12px" id="bmi-interpret">—</span>
+      </div>
+
+      <div class="fgroup">
+        <label class="lbl">อาการทั่วไป</label>
+        <div class="rgroup" id="general-g">
+          <div class="rbtn sel" onclick="selR('general-g',this)">ปกติ</div>
+          <div class="rbtn" onclick="selR('general-g',this)">อ่อนเพลีย</div>
+          <div class="rbtn" onclick="selR('general-g',this)">ปวด</div>
+          <div class="rbtn" onclick="selR('general-g',this)">ไม่สบาย</div>
+        </div>
+      </div>
+
+      <div class="sec-title">การขับถ่าย</div>
+      <div class="fgroup">
+        <label class="lbl">ปัสสาวะ</label>
+        <div class="rgroup" id="urine-g">
+          <div class="rbtn sel" onclick="selR('urine-g',this)">ปกติ</div>
+          <div class="rbtn" onclick="selR('urine-g',this)">น้อย</div>
+          <div class="rbtn" onclick="selR('urine-g',this)">ไม่ปัสสาวะ</div>
+          <div class="rbtn" onclick="selR('urine-g',this)">ใส่สายสวน</div>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label class="lbl">อุจจาระ</label>
+        <div class="rgroup" id="bowel-g">
+          <div class="rbtn sel" onclick="selR('bowel-g',this)">ปกติ</div>
+          <div class="rbtn" onclick="selR('bowel-g',this)">ท้องผูก</div>
+          <div class="rbtn" onclick="selR('bowel-g',this)">ท้องเสีย</div>
+          <div class="rbtn" onclick="selR('bowel-g',this)">ไม่ถ่าย</div>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label class="lbl">หมายเหตุการขับถ่าย</label>
+        <input type="text" class="input" id="cf-excretion-note" placeholder="รายละเอียดเพิ่มเติม">
+      </div>
+
+      <div class="sec-title">สมดุลน้ำ (Fluid Balance / I&O)</div>
+
+      <div style="background:var(--surface2);border-radius:var(--rs);padding:12px;margin-bottom:12px;border:1px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:500">
+            <input type="checkbox" id="cf-fluid-track" onchange="toggleFluidSection()" style="width:16px;height:16px;accent-color:var(--green)">
+            บันทึก I&O ในวันนี้
+          </label>
+        </div>
+        <div id="fluid-section" style="display:none">
+          <div class="g2">
+            <div class="fgroup" style="margin-bottom:8px">
+              <label class="lbl">ปริมาณน้ำดื่ม (Intake)</label>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="number" class="input" id="cf-intake" placeholder="1500" min="0" max="5000" oninput="calcFluidBalance()">
+                <span style="font-size:12px;color:var(--text3);flex-shrink:0">มล./วัน</span>
+              </div>
+              <div style="margin-top:6px">
+                <div style="font-size:11px;color:var(--text3);margin-bottom:4px">เลือกปริมาณด่วน:</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap">
+                  <span onclick="setIntake(500)" style="background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:3px 10px;font-size:12px;cursor:pointer">500</span>
+                  <span onclick="setIntake(1000)" style="background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:3px 10px;font-size:12px;cursor:pointer">1000</span>
+                  <span onclick="setIntake(1500)" style="background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:3px 10px;font-size:12px;cursor:pointer">1500</span>
+                  <span onclick="setIntake(2000)" style="background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:3px 10px;font-size:12px;cursor:pointer">2000</span>
+                </div>
+              </div>
+            </div>
+            <div class="fgroup" style="margin-bottom:8px">
+              <label class="lbl">ปริมาณปัสสาวะ (Output)</label>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="number" class="input" id="cf-output" placeholder="1200" min="0" max="5000" oninput="calcFluidBalance()">
+                <span style="font-size:12px;color:var(--text3);flex-shrink:0">มล./วัน</span>
+              </div>
+              <div style="margin-top:6px">
+                <div style="font-size:11px;color:var(--text3);margin-bottom:4px">เลือกปริมาณด่วน:</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap">
+                  <span onclick="setOutput(500)" style="background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:3px 10px;font-size:12px;cursor:pointer">500</span>
+                  <span onclick="setOutput(800)" style="background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:3px 10px;font-size:12px;cursor:pointer">800</span>
+                  <span onclick="setOutput(1000)" style="background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:3px 10px;font-size:12px;cursor:pointer">1000</span>
+                  <span onclick="setOutput(1500)" style="background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:3px 10px;font-size:12px;cursor:pointer">1500</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="fluid-balance-display" style="display:none;border-radius:var(--rs);padding:10px 14px;margin-bottom:8px;text-align:center">
+            <div style="font-size:12px;color:var(--text2)">Fluid Balance (Intake - Output)</div>
+            <div style="font-size:24px;font-weight:700;margin:4px 0" id="fluid-balance-val">+0</div>
+            <div style="font-size:12px" id="fluid-balance-interpret">สมดุล</div>
+          </div>
+          <div class="fgroup" style="margin-bottom:0">
+            <label class="lbl">หมายเหตุ I&O</label>
+            <input type="text" class="input" id="cf-fluid-note" placeholder="เช่น ให้ IV fluid 500ml, ใส่สายสวนปัสสาวะ">
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-title">แผลและสภาพผิวหนัง</div>
+      <div class="fgroup">
+        <label class="lbl">สภาพผิวหนัง</label>
+        <div class="rgroup" id="skin-g">
+          <div class="rbtn sel" onclick="selR('skin-g',this)">ปกติ</div>
+          <div class="rbtn" onclick="selR('skin-g',this)">แห้ง/คัน</div>
+          <div class="rbtn" onclick="selR('skin-g',this)">มีผื่น</div>
+          <div class="rbtn" onclick="selR('skin-g',this)">แผลกดทับ</div>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label class="lbl">รายละเอียดแผล/ผิวหนัง</label>
+        <textarea class="input" id="cf-wound" rows="2" style="resize:none" placeholder="ตำแหน่ง ขนาด ลักษณะแผล การรักษา..."></textarea>
+      </div>
+
+      <div class="sec-title">อารมณ์และสภาพจิตใจ</div>
+      <div class="fgroup">
+        <label class="lbl">อารมณ์</label>
+        <div class="rgroup" id="mood-g">
+          <div class="rbtn sel" onclick="selR('mood-g',this)">ปกติ</div>
+          <div class="rbtn" onclick="selR('mood-g',this)">วิตกกังวล</div>
+          <div class="rbtn" onclick="selR('mood-g',this)">ซึมเศร้า</div>
+          <div class="rbtn" onclick="selR('mood-g',this)">กระสับกระส่าย</div>
+          <div class="rbtn" onclick="selR('mood-g',this)">ก้าวร้าว</div>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label class="lbl">รายละเอียดอารมณ์/พฤติกรรม</label>
+        <textarea class="input" id="cf-mood-note" rows="2" style="resize:none" placeholder="พฤติกรรมที่สังเกตได้ วิธีการรับมือ..."></textarea>
+      </div>
+
+      <div class="sec-title">กิจกรรมประจำวัน (ADL)</div>
+      <div style="background:var(--surface2);border-radius:var(--rs);padding:12px;margin-bottom:4px">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:10px">ระดับความช่วยเหลือที่ต้องการ</div>
+        
+          <div style="margin-bottom:10px">
+            <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:5px">อาบน้ำ/ทำความสะอาดร่างกาย</div>
+            <div class="rgroup" id="adl-bathing-g">
+              <div class="rbtn sel" onclick="selR('adl-bathing-g',this)" style="font-size:12px">ทำเองได้</div>
+              <div class="rbtn" onclick="selR('adl-bathing-g',this)" style="font-size:12px">ช่วยบางส่วน</div>
+              <div class="rbtn" onclick="selR('adl-bathing-g',this)" style="font-size:12px">ช่วยทั้งหมด</div>
+            </div>
+          </div>
+          <div style="margin-bottom:10px">
+            <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:5px">การแต่งกาย</div>
+            <div class="rgroup" id="adl-dressing-g">
+              <div class="rbtn sel" onclick="selR('adl-dressing-g',this)" style="font-size:12px">ทำเองได้</div>
+              <div class="rbtn" onclick="selR('adl-dressing-g',this)" style="font-size:12px">ช่วยบางส่วน</div>
+              <div class="rbtn" onclick="selR('adl-dressing-g',this)" style="font-size:12px">ช่วยทั้งหมด</div>
+            </div>
+          </div>
+          <div style="margin-bottom:10px">
+            <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:5px">การรับประทานอาหาร</div>
+            <div class="rgroup" id="adl-eating-g">
+              <div class="rbtn sel" onclick="selR('adl-eating-g',this)" style="font-size:12px">ทำเองได้</div>
+              <div class="rbtn" onclick="selR('adl-eating-g',this)" style="font-size:12px">ช่วยบางส่วน</div>
+              <div class="rbtn" onclick="selR('adl-eating-g',this)" style="font-size:12px">ช่วยทั้งหมด</div>
+            </div>
+          </div>
+          <div style="margin-bottom:10px">
+            <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:5px">การเคลื่อนที่/การเดิน</div>
+            <div class="rgroup" id="adl-mobility-g">
+              <div class="rbtn sel" onclick="selR('adl-mobility-g',this)" style="font-size:12px">ทำเองได้</div>
+              <div class="rbtn" onclick="selR('adl-mobility-g',this)" style="font-size:12px">ช่วยบางส่วน</div>
+              <div class="rbtn" onclick="selR('adl-mobility-g',this)" style="font-size:12px">ช่วยทั้งหมด</div>
+            </div>
+          </div>
+          <div style="margin-bottom:10px">
+            <div style="font-size:12px;font-weight:500;color:var(--text);margin-bottom:5px">การใช้ห้องน้ำ</div>
+            <div class="rgroup" id="adl-toileting-g">
+              <div class="rbtn sel" onclick="selR('adl-toileting-g',this)" style="font-size:12px">ทำเองได้</div>
+              <div class="rbtn" onclick="selR('adl-toileting-g',this)" style="font-size:12px">ช่วยบางส่วน</div>
+              <div class="rbtn" onclick="selR('adl-toileting-g',this)" style="font-size:12px">ช่วยทั้งหมด</div>
+            </div>
+          </div>
+      </div>
+
+      <div class="sec-title">บันทึกเพิ่มเติม</div>
+
+      <div class="fgroup">
+        <label class="lbl req">อาการโดยรวม</label>
+        <div class="rgroup" id="overall-g">
+          <div class="rbtn" onclick="selectOverall(this,'worse')" data-val="แย่ลง" style="flex:1;padding:10px 4px">
+            <span style="font-size:20px">🔴</span><br>
+            <span style="font-size:13px">แย่ลง</span>
+          </div>
+          <div class="rbtn" onclick="selectOverall(this,'same')" data-val="เหมือนเดิม" style="flex:1;padding:10px 4px">
+            <span style="font-size:20px">🟠</span><br>
+            <span style="font-size:13px">เหมือนเดิม</span>
+          </div>
+          <div class="rbtn" onclick="selectOverall(this,'better')" data-val="ดีขึ้น" style="flex:1;padding:10px 4px">
+            <span style="font-size:20px">🟢</span><br>
+            <span style="font-size:13px">ดีขึ้น</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="fgroup">
+        <label class="lbl">บันทึกของพยาบาล</label>
+        <textarea class="input" id="cf-notes" rows="3" style="resize:none" placeholder="บันทึกการดูแล สังเกตการณ์ หรือการแจ้งแพทย์..."></textarea>
+      </div>
+      <div style="height:12px"></div>
+      <button class="btn bgreen" id="chart-save-btn" onclick="saveChart()" style="margin-bottom:8px">บันทึกการดูแล</button>
+      <button class="btn" onclick="showChartSub('list')" style="color:var(--text2)">ยกเลิก</button>
+      <div style="height:16px"></div>
+    </div>
+  </div>
+
+  <div id="chart-fluid-sub" class="subpage">
+    <div class="topbar">
+      <div class="back-btn" onclick="showChartSub('list')"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg></div>
+      <div class="topbar-title">สรุป I&O รายสัปดาห์</div>
+    </div>
+    <div style="padding:16px;padding-bottom:80px" id="fluid-weekly-body">
+      <div class="loader"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <div id="chart-detail-sub" class="subpage">
+    <div class="topbar">
+      <div class="back-btn" onclick="showChartSub('list')"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg></div>
+      <div class="topbar-title">รายละเอียดการดูแล</div>
+      <button class="btn bred" style="width:auto;padding:6px 12px;font-size:12px" onclick="confirmDelChart()">ลบ</button>
+    </div>
+    <div style="padding:16px;padding-bottom:80px" id="chart-detail-body"></div>
+  </div>
+</div>
+
+<!-- PAGE: CARE PLAN -->
+<div id="page-careplan" class="page">
+  <div id="careplan-list-sub" class="subpage active">
+    <div class="topbar">
+      <div style="flex:1">
+        <div class="topbar-title">Care Plan & นัดหมาย</div>
+        <div class="topbar-sub" id="cp-res-name">เลือกผู้สูงอายุ</div>
+      </div>
+    </div>
+    <div style="padding:12px 16px 0">
+      <select class="input" id="cp-res-sel" onchange="loadCarePlanPage()" style="font-size:14px">
+        <option value="">เลือกผู้สูงอายุ...</option>
+      </select>
+    </div>
+    <div class="tab-row" id="cp-tabs">
+      <div class="tpill active" onclick="showCPTab('plan',this)">แผนการดูแล</div>
+      <div class="tpill" onclick="showCPTab('barthel',this)">Barthel Index</div>
+      <div class="tpill" onclick="showCPTab('appt',this)">นัดหมาย</div>
+    </div>
+    <div id="cp-plan-content"><div class="empty"><div style="font-size:40px;margin-bottom:10px">📋</div><p>เลือกผู้สูงอายุก่อนค่ะ</p></div></div>
+    <div id="cp-barthel-content" style="display:none"><div class="empty"><div style="font-size:40px;margin-bottom:10px">📊</div><p>เลือกผู้สูงอายุก่อนค่ะ</p></div></div>
+    <div id="cp-appt-content" style="display:none"><div class="empty"><div style="font-size:40px;margin-bottom:10px">📅</div><p>เลือกผู้สูงอายุก่อนค่ะ</p></div></div>
+    <button class="fab" id="cp-fab" style="display:none" onclick="handleCPFab()">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+
+  <div id="careplan-form-sub" class="subpage">
+    <div class="topbar">
+      <div class="back-btn" onclick="showCPSub('list')"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg></div>
+      <div class="topbar-title" id="cp-form-title">แผนการดูแล</div>
+    </div>
+    <div style="padding:16px;padding-bottom:100px">
+      <div class="fgroup"><label class="lbl req">วันที่จัดทำแผน</label><input type="date" class="input" id="cpf-date"></div>
+      <div class="sec-title">เป้าหมายการดูแล</div>
+      <div class="fgroup"><label class="lbl req">เป้าหมายระยะสั้น (1-4 สัปดาห์)</label><textarea class="input" id="cpf-goal-short" rows="2" style="resize:none" placeholder="เช่น ผู้สูงอายุสามารถเดินได้โดยใช้ Walker ภายใน 2 สัปดาห์"></textarea></div>
+      <div class="fgroup"><label class="lbl">เป้าหมายระยะยาว (1-3 เดือน)</label><textarea class="input" id="cpf-goal-long" rows="2" style="resize:none" placeholder="เช่น ผู้สูงอายุสามารถช่วยเหลือตนเองได้ในกิจวัตรประจำวัน 70%"></textarea></div>
+      <div class="sec-title">แผนการดูแล</div>
+      <div class="fgroup"><label class="lbl">แผนการพยาบาล</label><textarea class="input" id="cpf-nursing" rows="3" style="resize:none" placeholder="การดูแลทางการพยาบาล การติดตามอาการ..."></textarea></div>
+      <div class="fgroup"><label class="lbl">แผนโภชนาการ</label><textarea class="input" id="cpf-nutrition" rows="2" style="resize:none" placeholder="ประเภทอาหาร ข้อจำกัด ความต้องการพิเศษ..."></textarea></div>
+      <div class="fgroup"><label class="lbl">แผนกิจกรรม</label><textarea class="input" id="cpf-activity" rows="2" style="resize:none" placeholder="กิจกรรมประจำวัน การออกกำลังกาย กายภาพบำบัด..."></textarea></div>
+      <div class="fgroup"><label class="lbl">วันทบทวนแผน</label><input type="date" class="input" id="cpf-review"></div>
+      <div style="height:12px"></div>
+      <button class="btn bgreen" id="cp-save-btn" onclick="saveCarePlan()" style="margin-bottom:8px">บันทึกแผนการดูแล</button>
+      <button class="btn" onclick="showCPSub('list')" style="color:var(--text2)">ยกเลิก</button>
+      <div style="height:16px"></div>
+    </div>
+  </div>
+
+  <div id="barthel-form-sub" class="subpage">
+    <div class="topbar">
+      <div class="back-btn" onclick="showCPSub('list')"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg></div>
+      <div class="topbar-title">ประเมิน Barthel Index</div>
+    </div>
+    <div style="padding:16px;padding-bottom:100px">
+      <div class="fgroup"><label class="lbl req">วันที่ประเมิน</label><input type="date" class="input" id="bf-date"></div>
+      <div style="background:var(--green-l);border-radius:var(--r);padding:14px;margin-bottom:16px;text-align:center;border:1px solid var(--border)">
+        <div style="font-size:13px;color:var(--text2)">คะแนนรวม Barthel Index</div>
+        <div style="font-size:36px;font-weight:700;color:var(--green-d);margin:4px 0" id="barthel-total">0</div>
+        <div style="font-size:12px;color:var(--text3)" id="barthel-level">/ 100 คะแนน</div>
+        <div style="font-size:13px;font-weight:500;margin-top:4px" id="barthel-interpret" style="color:var(--text2)"></div>
+      </div>
+      <div id="barthel-items"></div>
+      <div class="fgroup" style="margin-top:14px"><label class="lbl">หมายเหตุ</label><textarea class="input" id="bf-notes" rows="2" style="resize:none"></textarea></div>
+      <div style="height:12px"></div>
+      <button class="btn bgreen" id="barthel-save-btn" onclick="saveBarthel()" style="margin-bottom:8px">บันทึกการประเมิน</button>
+      <button class="btn" onclick="showCPSub('list')" style="color:var(--text2)">ยกเลิก</button>
+      <div style="height:16px"></div>
+    </div>
+  </div>
+
+  <div id="appt-form-sub" class="subpage">
+    <div class="topbar">
+      <div class="back-btn" onclick="showCPSub('list')"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg></div>
+      <div class="topbar-title" id="appt-form-title">เพิ่มนัดหมาย</div>
+    </div>
+    <div style="padding:16px;padding-bottom:100px">
+      <div class="fgroup"><label class="lbl req">ประเภทนัดหมาย</label>
+        <div class="rgroup" id="appt-type-g">
+          <div class="rbtn sel" onclick="selR('appt-type-g',this)">กายภาพ</div>
+          <div class="rbtn" onclick="selR('appt-type-g',this)">พบแพทย์</div>
+          <div class="rbtn" onclick="selR('appt-type-g',this)">ทันตกรรม</div>
+          <div class="rbtn" onclick="selR('appt-type-g',this)">อื่นๆ</div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="fgroup"><label class="lbl req">วันที่นัด</label><input type="date" class="input" id="af-date"></div>
+        <div class="fgroup"><label class="lbl">เวลา</label><input type="time" class="input" id="af-time"></div>
+      </div>
+      <div class="fgroup"><label class="lbl">สถานที่</label><input type="text" class="input" id="af-location" placeholder="เช่น รพ.มหาราช ห้องกายภาพ ชั้น 2"></div>
+      <div class="fgroup"><label class="lbl">รายละเอียด</label><textarea class="input" id="af-detail" rows="2" style="resize:none" placeholder="วัตถุประสงค์ สิ่งที่ต้องเตรียม..."></textarea></div>
+      <div style="height:12px"></div>
+      <button class="btn bgreen" id="appt-save-btn" onclick="saveAppt()" style="margin-bottom:8px">บันทึกนัดหมาย</button>
+      <button class="btn" onclick="showCPSub('list')" style="color:var(--text2)">ยกเลิก</button>
+      <div style="height:16px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: PT -->
+<div id="page-pt" class="page">
+  <div id="pt-list-sub" class="subpage active">
+    <div class="topbar">
+      <div style="flex:1">
+        <div class="topbar-title">กายภาพบำบัด</div>
+        <div class="topbar-sub" id="pt-res-name">เลือกผู้สูงอายุ</div>
+      </div>
+    </div>
+    <div style="padding:12px 16px 0">
+      <select class="input" id="pt-res-sel" onchange="loadPTList()" style="font-size:14px">
+        <option value="">เลือกผู้สูงอายุ...</option>
+      </select>
+    </div>
+    <div id="pt-list"><div class="empty"><div style="font-size:40px;margin-bottom:10px">🏃</div><p>เลือกผู้สูงอายุเพื่อดูประวัติกายภาพ</p></div></div>
+    <button class="fab" id="pt-fab" style="display:none" onclick="showPTForm(null)">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+
+  <div id="pt-form-sub" class="subpage">
+    <div class="topbar">
+      <div class="back-btn" onclick="showPTSub('list')"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg></div>
+      <div class="topbar-title" id="pt-form-title">บันทึกกายภาพ</div>
+    </div>
+    <div style="padding:16px;padding-bottom:100px">
+      <div class="fgroup"><label class="lbl req">ประเภทการบันทึก</label>
+        <div class="rgroup" id="pt-type-g">
+          <div class="rbtn sel" onclick="selR('pt-type-g',this)">ประเมินเริ่มต้น</div>
+          <div class="rbtn" onclick="selR('pt-type-g',this)">รักษา</div>
+          <div class="rbtn" onclick="selR('pt-type-g',this)">ประเมินซ้ำ</div>
+        </div>
+      </div>
+      <div class="fgroup"><label class="lbl req">วันที่</label><input type="date" class="input" id="ptf-date"></div>
+
+      <div class="sec-title">อาการและการวินิจฉัย</div>
+      <div class="fgroup"><label class="lbl req">อาการสำคัญ</label><textarea class="input" id="ptf-complaint" rows="2" style="resize:none" placeholder="อาการที่ผู้ป่วยร้องเรียน สิ่งที่พบจากการตรวจ..."></textarea></div>
+      <div class="fgroup"><label class="lbl">การวินิจฉัยทางกายภาพ</label><textarea class="input" id="ptf-diagnosis" rows="2" style="resize:none" placeholder="PT Diagnosis..."></textarea></div>
+
+      <div class="sec-title">เป้าหมาย PT</div>
+      <div class="fgroup"><label class="lbl">เป้าหมายระยะสั้น</label><textarea class="input" id="ptf-goal-short" rows="2" style="resize:none" placeholder="เช่น เพิ่ม ROM ไหล่ขวาให้ได้ 120° ภายใน 2 สัปดาห์"></textarea></div>
+      <div class="fgroup"><label class="lbl">เป้าหมายระยะยาว</label><textarea class="input" id="ptf-goal-long" rows="2" style="resize:none" placeholder="เช่น ผู้ป่วยสามารถเดินได้โดยอิสระภายใน 1 เดือน"></textarea></div>
+
+      <div class="sec-title">การรักษา</div>
+      <div class="fgroup" style="position:relative">
+        <label class="lbl">เทคนิคที่ใช้</label>
+        <div class="chip-wrap-box" id="techniques-wrap" onclick="document.getElementById('techniques-inp').focus()">
+          <input class="chip-input" id="techniques-inp" placeholder="พิมพ์หรือเลือก..."
+            autocomplete="off"
+            oninput="filterPTList('techniques',this.value)"
+            onfocus="showPTDropdown('techniques',this.value)"
+            onblur="setTimeout(()=>hidePTDropdown('techniques'),200)"
+            onkeydown="handlePTChipKey('techniques',event)">
+        </div>
+        <div id="techniques-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border2);border-radius:var(--rs);z-index:200;max-height:220px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.12)"></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:3px">กดเลือกจากรายการ หรือพิมพ์แล้วกด Enter เพื่อเพิ่มใหม่</div>
+      </div>
+      <div class="fgroup" style="position:relative">
+        <label class="lbl">อุปกรณ์ที่ใช้</label>
+        <div class="chip-wrap-box" id="equipment-wrap" onclick="document.getElementById('equipment-inp').focus()">
+          <input class="chip-input" id="equipment-inp" placeholder="พิมพ์หรือเลือก..."
+            autocomplete="off"
+            oninput="filterPTList('equipment',this.value)"
+            onfocus="showPTDropdown('equipment',this.value)"
+            onblur="setTimeout(()=>hidePTDropdown('equipment'),200)"
+            onkeydown="handlePTChipKey('equipment',event)">
+        </div>
+        <div id="equipment-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border2);border-radius:var(--rs);z-index:200;max-height:220px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.12)"></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:3px">กดเลือกจากรายการ หรือพิมพ์แล้วกด Enter เพื่อเพิ่มใหม่</div>
+      </div>
+      <div class="fgroup"><label class="lbl req">ผลลัพธ์การรักษา</label><textarea class="input" id="ptf-outcome" rows="3" style="resize:none" placeholder="ผลการรักษา การเปลี่ยนแปลง คะแนน ROM/MMT..."></textarea></div>
+      <div class="fgroup"><label class="lbl">โปรแกรมทำที่บ้าน (HEP)</label><textarea class="input" id="ptf-hep" rows="2" style="resize:none" placeholder="ท่าออกกำลังกาย ความถี่ คำแนะนำ..."></textarea></div>
+      <div class="fgroup"><label class="lbl">นัดครั้งถัดไป</label><input type="date" class="input" id="ptf-next"></div>
+      <div class="fgroup"><label class="lbl">บันทึกเพิ่มเติม</label><textarea class="input" id="ptf-notes" rows="2" style="resize:none"></textarea></div>
+      <div style="height:12px"></div>
+      <button class="btn bpurple" id="pt-save-btn" onclick="savePT()" style="margin-bottom:8px">บันทึกกายภาพ</button>
+      <button class="btn" onclick="showPTSub('list')" style="color:var(--text2)">ยกเลิก</button>
+      <div id="del-pt-sec" style="display:none;margin-top:14px">
+        <button class="btn bred" onclick="confirmDelPT()">ลบบันทึกนี้</button>
+      </div>
+      <div style="height:16px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottomnav">
+  <button class="nav-btn active" id="nav-chart" onclick="showPage('chart')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    e-Chart
+  </button>
+  <button class="nav-btn" id="nav-careplan" onclick="showPage('careplan')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+    Care Plan
+  </button>
+  <button class="nav-btn" id="nav-pt" onclick="showPage('pt')">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5" r="2"/><path d="M12 7v6l-3 3M12 13l3 3M8 21h8M12 17v4"/></svg>
+    กายภาพ
+  </button>
+</nav>
+</div>
+
+<!-- CONFIRM -->
+<div class="confirm-overlay" id="confirm-del">
+  <div class="confirm-sheet">
+    <div style="font-size:16px;font-weight:600;margin-bottom:8px" id="conf-title">ยืนยันการลบ</div>
+    <div style="font-size:14px;color:var(--text2);margin-bottom:18px;line-height:1.6" id="conf-msg">คุณต้องการลบข้อมูลนี้หรือไม่?</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button class="btn" onclick="closeConfirm()">ยกเลิก</button>
+      <button class="btn bred" id="conf-ok" onclick="">ยืนยันลบ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// หมายเหตุ: ตาราง chart_records ต้องมี columns เพิ่มเติม:
+// alter table chart_records add column if not exists general_condition text;
+// alter table chart_records add column if not exists excretion_note text;
+// alter table chart_records add column if not exists mood_note text;
+// alter table chart_records add column if not exists fluid_intake_ml int;
+// alter table chart_records add column if not exists fluid_output_ml int;
+// alter table chart_records add column if not exists fluid_note text;
+// alter table chart_records add column if not exists fluid_tracking boolean default false;
+const SUPABASE_URL='https://vvzpxxghxtpfmgbixemr.supabase.co';
+const SUPABASE_KEY='sb_publishable_EkjpJMPtiOW1DUAAvVKWkw_duf2n0xo';
+const FACILITY_ID='0520718c-f7f6-442c-89fb-b1598f209e7d';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let allResidents=[];
+let demoMode=false;
+let currentChartResId=null, currentCPResId=null, currentPTResId=null;
+let currentCPTab='plan';
+let editingChartId=null, editingPTId=null, editingCPId=null, editingApptId=null;
+let techniquesChips=[], equipmentChips=[];
+
+// ─── INIT ───
+window.onload=async()=>{
+  // Check if running from file:// protocol
+  if(window.location.protocol==='file:'){
+    const warn=document.createElement('div');
+    warn.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#8B0000;color:white;padding:10px 16px;font-size:13px;text-align:center;font-family:sans-serif';
+    warn.innerHTML='⚠ ไม่สามารถเชื่อมต่อฐานข้อมูลได้เมื่อเปิดจาก file:// &nbsp;|&nbsp; <strong>วิธีแก้:</strong> ดูคำแนะนำด้านล่าง';
+    document.body.prepend(warn);
+    // Show setup instructions
+    const info=document.createElement('div');
+    info.style.cssText='position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:9998;background:white;border-radius:12px;padding:20px;max-width:420px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,0.2);font-family:sans-serif;font-size:13px;color:#1A2E1A';
+    info.innerHTML=`<div style="font-size:15px;font-weight:600;margin-bottom:10px">วิธีเปิดใช้งาน echart-careplan.html</div>
+      <div style="margin-bottom:8px">ต้องเปิดไฟล์ผ่าน Web Server ค่ะ เลือกวิธีใดวิธีหนึ่ง:</div>
+      <div style="background:#E8F5E9;border-radius:8px;padding:10px;margin-bottom:8px">
+        <strong>วิธี 1 (ง่ายที่สุด):</strong> ลากไฟล์ทั้งหมดไปไว้ใน<br>
+        โฟลเดอร์เดียวกับ emar-homelove.html<br>
+        แล้วเปิดผ่าน Live Server หรือ Web Server
+      </div>
+      <div style="background:#E8F5E9;border-radius:8px;padding:10px;margin-bottom:12px">
+        <strong>วิธี 2 (VS Code):</strong> ติดตั้ง Extension "Live Server"<br>
+        แล้วคลิกขวาที่ไฟล์ → Open with Live Server
+      </div>
+      <button onclick="this.parentElement.remove();document.querySelector('div[style*=8B0000]')?.remove()" 
+        style="background:#2E7D32;color:white;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;width:100%;font-size:13px">
+        รับทราบ
+      </button>`;
+    document.body.appendChild(info);
+    return;
+  }
+  // Show loading indicator in selects
+  ['chart-res-sel','cp-res-sel','pt-res-sel'].forEach(sid=>{
+    const sel=document.getElementById(sid);
+    if(sel)sel.innerHTML='<option value="">กำลังโหลด...</option>';
+  });
+  await loadResidents();
+  document.getElementById('cf-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('ptf-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('cpf-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('bf-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('af-date').value=new Date().toISOString().split('T')[0];
+  renderBarthelItems();
+};
+
+async function loadResidents(){
+  try{
+    const{data,error}=await sb.from('residents').select('id,full_name,room_no,status').eq('facility_id',FACILITY_ID).eq('status','active').order('full_name');
+    if(error)throw error;
+    allResidents=data||[];
+  }catch(e){
+    console.error('loadResidents error:',e);
+    showToast('เชื่อมต่อฐานข้อมูลไม่ได้: '+e.message);
+    allResidents=[];
+  }
+  ['chart-res-sel','cp-res-sel','pt-res-sel'].forEach(sid=>{
+    const sel=document.getElementById(sid);if(!sel)return;
+    sel.innerHTML='<option value="">เลือกผู้สูงอายุ...</option>';
+    if(allResidents.length===0){
+      const o=document.createElement('option');
+      o.value='';o.textContent='ไม่พบข้อมูล (ตรวจสอบ Facility ID)';o.disabled=true;
+      sel.appendChild(o);
+      return;
+    }
+    allResidents.forEach(r=>{
+      const o=document.createElement('option');
+      o.value=r.id;o.textContent=r.full_name+' (ห้อง '+(r.room_no||'-')+')';
+      sel.appendChild(o);
+    });
+  });
+  // Show resident count in console for debugging
+  console.log('Loaded',allResidents.length,'residents for facility',FACILITY_ID);
+}
+
+// ─── NAV ───
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name)?.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ─── e-CHART ───
+async function loadChartList(){
+  const resId=document.getElementById('chart-res-sel').value;
+  currentChartResId=resId;
+  const r=allResidents.find(x=>x.id===resId);
+  document.getElementById('chart-res-name').textContent=r?.full_name||'เลือกผู้สูงอายุ';
+  document.getElementById('chart-fab').style.display=resId?'flex':'none';
+  document.getElementById('fluid-summary-btn').style.display=resId?'block':'none';
+  if(!resId){document.getElementById('chart-list').innerHTML='<div class="empty"><div style="font-size:40px;margin-bottom:10px">📋</div><p>เลือกผู้สูงอายุเพื่อดูบันทึก</p></div>';return;}
+  document.getElementById('chart-list').innerHTML='<div class="loader"><div class="spinner"></div></div>';
+  const{data}=await sb.from('chart_records').select('*,users(full_name)').eq('resident_id',resId).order('record_date',{ascending:false}).order('created_at',{ascending:false}).limit(50);
+  const list=data||[];
+  if(!list.length){document.getElementById('chart-list').innerHTML='<div class="empty"><div style="font-size:40px;margin-bottom:10px">📋</div><p>ยังไม่มีบันทึกการดูแล<br><small>กด + เพื่อเริ่มบันทึก</small></p></div>';return;}
+  const moodColor={ปกติ:'bg',วิตกกังวล:'ba',ซึมเศร้า:'bb',กระสับกระส่าย:'ba',ก้าวร้าว:'br'};
+  document.getElementById('chart-list').innerHTML='<div style="height:8px"></div>'+list.map(c=>{
+    const d=new Date(c.record_date+'T00:00:00');
+    const dateStr=d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+    const mc=moodColor[c.mood]||'bg';
+    return`<div class="chart-item" onclick="showChartDetail('${c.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+        <div style="font-size:14px;font-weight:600">${dateStr}</div>
+        <span class="badge ${mc}" style="font-size:11px">${c.mood||'ปกติ'}</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${c.urine_output?`<span class="badge bgr" style="font-size:10px">ปัสสาวะ: ${c.urine_output}</span>`:''}
+        ${c.bowel_movement?`<span class="badge bgr" style="font-size:10px">อุจจาระ: ${c.bowel_movement}</span>`:''}
+        ${c.skin_condition&&c.skin_condition!=='ปกติ'?`<span class="badge br" style="font-size:10px">ผิวหนัง: ${c.skin_condition}</span>`:''}
+      </div>
+      ${c.notes?`<div style="font-size:12px;color:var(--text2);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.notes}</div>`:''}
+      <div style="font-size:11px;color:var(--text3);margin-top:4px">บันทึกโดย: ${c.users?.full_name||'—'}</div>
+    </div>`;
+  }).join('');
+}
+
+function showChartForm(id){
+  editingChartId=id;
+  document.getElementById('chart-form-title').textContent=id?'แก้ไขบันทึก':'บันทึกการดูแล';
+  if(!id){
+    document.getElementById('cf-date').value=new Date().toISOString().split('T')[0];
+    ['cf-bp-sys','cf-bp-dia','cf-pulse','cf-rr','cf-temp','cf-spo2','cf-weight','cf-height',
+     'cf-excretion-note','cf-wound','cf-mood-note','cf-notes',
+     'cf-intake','cf-output','cf-fluid-note'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    const ftEl=document.getElementById('cf-fluid-track');if(ftEl)ftEl.checked=false;
+    const fsEl=document.getElementById('fluid-section');if(fsEl)fsEl.style.display='none';
+    const fbEl=document.getElementById('fluid-balance-display');if(fbEl)fbEl.style.display='none';
+    ['vital-bp-warn','vital-pulse-warn','vital-temp-warn','vital-spo2-warn'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+    selRByVal('general-g','ปกติ');
+    selRByVal('urine-g','ปกติ');selRByVal('bowel-g','ปกติ');
+    selRByVal('skin-g','ปกติ');selRByVal('mood-g','ปกติ');
+    ['adl-bathing-g','adl-dressing-g','adl-eating-g','adl-mobility-g','adl-toileting-g'].forEach(gid=>selRByVal(gid,'ทำเองได้'));
+  }
+  showChartSub('form');
+}
+
+function toggleFluidSection(){
+  const cb=document.getElementById('cf-fluid-track');
+  const sec=document.getElementById('fluid-section');
+  if(sec)sec.style.display=cb?.checked?'block':'none';
+  if(!cb?.checked){
+    const fb=document.getElementById('fluid-balance-display');
+    if(fb)fb.style.display='none';
+  }
+}
+
+function setIntake(val){
+  const el=document.getElementById('cf-intake');
+  if(el){el.value=val;calcFluidBalance();}
+}
+function setOutput(val){
+  const el=document.getElementById('cf-output');
+  if(el){el.value=val;calcFluidBalance();}
+}
+
+function calcFluidBalance(){
+  const intake=parseInt(document.getElementById('cf-intake')?.value)||0;
+  const output=parseInt(document.getElementById('cf-output')?.value)||0;
+  if(!intake&&!output)return;
+  const balance=intake-output;
+  const el=document.getElementById('fluid-balance-display');
+  const valEl=document.getElementById('fluid-balance-val');
+  const intEl=document.getElementById('fluid-balance-interpret');
+  if(!el||!valEl||!intEl)return;
+  el.style.display='block';
+  valEl.textContent=(balance>0?'+':'')+balance+' มล.';
+  if(balance>500){
+    el.style.background='#FEF3DC';valEl.style.color='var(--amber)';
+    intEl.style.color='#8A5700';intEl.textContent='⚠ Fluid เกิน — ควรติดตามอาการบวม';
+  } else if(balance<-300){
+    el.style.background='var(--red-l)';valEl.style.color='var(--red)';
+    intEl.style.color='#9B1C15';intEl.textContent='⚠ Fluid ขาด — ควรเพิ่มปริมาณน้ำ';
+  } else {
+    el.style.background='var(--green-l)';valEl.style.color='var(--green-d)';
+    intEl.style.color='var(--green-d)';intEl.textContent='✓ สมดุลน้ำปกติ';
+  }
+}
+
+function checkVital(type){
+  const sys=parseFloat(document.getElementById('cf-bp-sys')?.value);
+  const dia=parseFloat(document.getElementById('cf-bp-dia')?.value);
+  const pulse=parseFloat(document.getElementById('cf-pulse')?.value);
+  const temp=parseFloat(document.getElementById('cf-temp')?.value);
+  const spo2=parseFloat(document.getElementById('cf-spo2')?.value);
+  const weight=parseFloat(document.getElementById('cf-weight')?.value);
+  const height=parseFloat(document.getElementById('cf-height')?.value);
+  if(type==='bp'){
+    const el=document.getElementById('vital-bp-warn');
+    if(sys&&(sys>=140||sys<90)){el.style.display='block';el.textContent='⚠ ความดัน Systolic '+(sys>=140?'สูงกว่าปกติ (≥140)':'ต่ำกว่าปกติ (<90)');}
+    else if(dia&&(dia>=90||dia<60)){el.style.display='block';el.textContent='⚠ ความดัน Diastolic '+(dia>=90?'สูงกว่าปกติ (≥90)':'ต่ำกว่าปกติ (<60)');}
+    else el.style.display='none';
+  }
+  if(type==='pulse'){
+    const el=document.getElementById('vital-pulse-warn');
+    if(pulse&&(pulse>100||pulse<60)){el.style.display='block';el.textContent='⚠ ชีพจร '+(pulse>100?'เร็วกว่าปกติ (>100)':'ช้ากว่าปกติ (<60)');}
+    else el.style.display='none';
+  }
+  if(type==='temp'){
+    const el=document.getElementById('vital-temp-warn');
+    if(temp&&temp>=37.5){el.style.display='block';el.textContent='🌡 มีไข้ (อุณหภูมิ ≥ 37.5°C)';}
+    else if(temp&&temp<36){el.style.display='block';el.textContent='⚠ อุณหภูมิต่ำกว่าปกติ (<36°C)';}
+    else el.style.display='none';
+  }
+  if(type==='spo2'){
+    const el=document.getElementById('vital-spo2-warn');
+    if(spo2&&spo2<94){el.style.display='block';el.style.background='var(--red-l)';el.style.color='var(--red)';el.textContent='🔴 SpO2 ต่ำมาก (<94%) ควรแจ้งแพทย์ทันที';}
+    else if(spo2&&spo2<96){el.style.display='block';el.style.background='var(--amber-l)';el.style.color='var(--amber)';el.textContent='⚠ SpO2 ต่ำกว่าปกติ (<96%)';}
+    else el.style.display='none';
+  }
+  // BMI calculation
+  if(weight&&height&&height>0){
+    const bmi=+(weight/((height/100)**2)).toFixed(1);
+    const level=bmi>=30?'อ้วน':bmi>=25?'น้ำหนักเกิน':bmi>=18.5?'ปกติ':'น้ำหนักน้อย';
+    const color=bmi>=30?'var(--red)':bmi>=25?'var(--amber)':bmi>=18.5?'var(--green-d)':'var(--blue)';
+    const bd=document.getElementById('bmi-display');
+    if(bd){bd.style.display='flex';document.getElementById('bmi-val').textContent=bmi;document.getElementById('bmi-val').style.color=color;document.getElementById('bmi-interpret').textContent=level;document.getElementById('bmi-interpret').style.color=color;}
+  }
+}
+
+async function saveChart(){
+  const resId=currentChartResId;
+  if(!resId){showToast('กรุณาเลือกผู้สูงอายุก่อน');return;}
+  const weight=parseFloat(document.getElementById('cf-weight')?.value)||null;
+  const height=parseFloat(document.getElementById('cf-height')?.value)||null;
+  const payload={
+    resident_id:resId,
+    record_date:document.getElementById('cf-date').value,
+    bp_systolic:parseInt(document.getElementById('cf-bp-sys')?.value)||null,
+    bp_diastolic:parseInt(document.getElementById('cf-bp-dia')?.value)||null,
+    pulse:parseInt(document.getElementById('cf-pulse')?.value)||null,
+    respiratory_rate:parseInt(document.getElementById('cf-rr')?.value)||null,
+    temperature:parseFloat(document.getElementById('cf-temp')?.value)||null,
+    spo2:parseInt(document.getElementById('cf-spo2')?.value)||null,
+    weight,height,
+    general_condition:getSelR('general-g'),
+    shift:getSelR('shift-g'),
+    record_time:document.getElementById('cf-time')?.value||null,
+    overall_condition:getSelR('overall-g'),
+
+    fluid_tracking:document.getElementById('cf-fluid-track')?.checked||false,
+    fluid_intake_ml:document.getElementById('cf-fluid-track')?.checked?parseInt(document.getElementById('cf-intake')?.value)||null:null,
+    fluid_output_ml:document.getElementById('cf-fluid-track')?.checked?parseInt(document.getElementById('cf-output')?.value)||null:null,
+    fluid_note:document.getElementById('cf-fluid-track')?.checked?document.getElementById('cf-fluid-note')?.value.trim()||null:null,
+    urine_output:getSelR('urine-g'),
+    bowel_movement:getSelR('bowel-g'),
+    excretion_note:document.getElementById('cf-excretion-note')?.value.trim()||null,
+    skin_condition:getSelR('skin-g'),
+    wound_detail:document.getElementById('cf-wound')?.value.trim()||null,
+    mood:getSelR('mood-g'),
+    mood_note:document.getElementById('cf-mood-note')?.value.trim()||null,
+    adl_bathing:getSelR('adl-bathing-g'),
+    adl_dressing:getSelR('adl-dressing-g'),
+    adl_eating:getSelR('adl-eating-g'),
+    adl_mobility:getSelR('adl-mobility-g'),
+    adl_toileting:getSelR('adl-toileting-g'),
+    notes:document.getElementById('cf-notes')?.value.trim()||null,
+  };
+  document.getElementById('chart-save-btn').textContent='กำลังบันทึก...';
+  const{error}=editingChartId
+    ?await sb.from('chart_records').update(payload).eq('id',editingChartId)
+    :await sb.from('chart_records').insert(payload);
+  document.getElementById('chart-save-btn').textContent='บันทึกการดูแล';
+  if(error){showToast('เกิดข้อผิดพลาด: '+error.message);return;}
+  showToast('บันทึกสำเร็จ ✓');
+  await loadChartList();showChartSub('list');
+}
+
+async function showFluidSummary(){
+  showChartSub('fluid');
+  const body=document.getElementById('fluid-weekly-body');
+  body.innerHTML='<div class="loader"><div class="spinner"></div><span>กำลังโหลด...</span></div>';
+  const today=new Date();
+  const days=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(today);d.setDate(today.getDate()-i);
+    days.push(d.toISOString().split('T')[0]);
+  }
+  const from=days[0],to=days[6];
+  const{data}=await sb.from('chart_records').select('record_date,fluid_intake_ml,fluid_output_ml,fluid_tracking')
+    .eq('resident_id',currentChartResId).eq('fluid_tracking',true)
+    .gte('record_date',from).lte('record_date',to).order('record_date');
+  const records=data||[];
+  const map={};records.forEach(r=>{map[r.record_date]=r;});
+  const totalIntake=records.reduce((s,r)=>s+(r.fluid_intake_ml||0),0);
+  const totalOutput=records.reduce((s,r)=>s+(r.fluid_output_ml||0),0);
+  const avgIntake=records.length?Math.round(totalIntake/records.length):0;
+  const avgOutput=records.length?Math.round(totalOutput/records.length):0;
+  const balance=totalIntake-totalOutput;
+  const balColor=balance>2000?'var(--amber)':balance<-1000?'var(--red)':'var(--green-d)';
+  const r=allResidents.find(x=>x.id===currentChartResId);
+  body.innerHTML=`
+    <div style="font-size:14px;font-weight:600;margin-bottom:4px">${r?.full_name||''}</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:14px">ย้อนหลัง 7 วัน (${new Date(from+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'})} — ${new Date(to+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})})</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px">
+      <div style="background:var(--green-l);border-radius:var(--rs);padding:10px;text-align:center;border:1px solid var(--border)">
+        <div style="font-size:11px;color:var(--green-d);margin-bottom:2px">รวม Intake</div>
+        <div style="font-size:18px;font-weight:700;color:var(--green-d)">${totalIntake.toLocaleString()}</div>
+        <div style="font-size:10px;color:var(--text3)">มล. / เฉลี่ย ${avgIntake}/วัน</div>
+      </div>
+      <div style="background:var(--blue-l);border-radius:var(--rs);padding:10px;text-align:center;border:1px solid var(--border)">
+        <div style="font-size:11px;color:var(--blue);margin-bottom:2px">รวม Output</div>
+        <div style="font-size:18px;font-weight:700;color:var(--blue)">${totalOutput.toLocaleString()}</div>
+        <div style="font-size:10px;color:var(--text3)">มล. / เฉลี่ย ${avgOutput}/วัน</div>
+      </div>
+      <div style="background:${balance>2000?'var(--amber-l)':balance<-1000?'var(--red-l)':'var(--green-l)'};border-radius:var(--rs);padding:10px;text-align:center;border:1px solid var(--border)">
+        <div style="font-size:11px;color:${balColor};margin-bottom:2px">สมดุลรวม</div>
+        <div style="font-size:18px;font-weight:700;color:${balColor}">${balance>0?'+':''}${balance.toLocaleString()}</div>
+        <div style="font-size:10px;color:var(--text3)">มล. รวม 7 วัน</div>
+      </div>
+    </div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--text2)">รายวัน</div>
+    <div style="background:var(--surface);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;margin-bottom:16px">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;background:var(--surface2);padding:8px 12px;font-size:11px;font-weight:600;color:var(--text3)">
+        <span>วัน</span><span style="text-align:center">Intake</span><span style="text-align:center">Output</span><span style="text-align:center">Balance</span>
+      </div>
+      ${days.map(day=>{
+        const rec=map[day];
+        const d=new Date(day+'T00:00:00');
+        const dayStr=d.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'});
+        const isToday=day===new Date().toISOString().split('T')[0];
+        if(!rec)return`<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;padding:9px 12px;border-top:1px solid var(--border);${isToday?'background:var(--green-l)':''}">
+          <span style="font-size:12px;${isToday?'font-weight:600':''}">${dayStr}</span>
+          <span style="font-size:12px;color:var(--text3);text-align:center">—</span>
+          <span style="font-size:12px;color:var(--text3);text-align:center">—</span>
+          <span style="font-size:12px;color:var(--text3);text-align:center">—</span>
+        </div>`;
+        const bal=(rec.fluid_intake_ml||0)-(rec.fluid_output_ml||0);
+        const bc=bal>500?'var(--amber)':bal<-300?'var(--red)':'var(--green-d)';
+        return`<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;padding:9px 12px;border-top:1px solid var(--border);${isToday?'background:var(--green-l)':''}">
+          <span style="font-size:12px;${isToday?'font-weight:600':''}">${dayStr}</span>
+          <span style="font-size:12px;color:var(--green-d);text-align:center;font-weight:500">${(rec.fluid_intake_ml||0).toLocaleString()}</span>
+          <span style="font-size:12px;color:var(--blue);text-align:center;font-weight:500">${(rec.fluid_output_ml||0).toLocaleString()}</span>
+          <span style="font-size:12px;color:${bc};text-align:center;font-weight:600">${bal>0?'+':''}${bal}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    ${records.length===0?'<div class="empty"><div style="font-size:32px;margin-bottom:8px">💧</div><p style="font-size:13px">ยังไม่มีข้อมูล I&O ใน 7 วันที่ผ่านมา<br><small>ติ๊ก "บันทึก I&O" ในฟอร์ม e-Charting</small></p></div>':''}
+  `;
+}
+
+function showChartDetail(id){
+  // Load from cached list
+  const allItems=[];
+  document.querySelectorAll('#chart-list .chart-item').forEach(el=>{
+    const onclick=el.getAttribute('onclick');
+    const m=onclick?.match(/'([^']+)'/);
+    if(m)allItems.push(m[1]);
+  });
+  editingChartId=id;
+  sb.from('chart_records').select('*,users(full_name)').eq('id',id).single().then(({data:c})=>{
+    if(!c)return;
+    const adlMap={'ทำเองได้':'✅ ทำเองได้','ช่วยบางส่วน':'⚠️ ช่วยบางส่วน','ช่วยทั้งหมด':'🔴 ช่วยทั้งหมด'};
+    const d=new Date(c.record_date+'T00:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    const bpColor=(!c.bp_systolic)?'var(--text2)':c.bp_systolic>=140||c.bp_systolic<90?'var(--red)':'var(--green-d)';
+    const spo2Color=(!c.spo2)?'var(--text2)':c.spo2<94?'var(--red)':c.spo2<96?'var(--amber)':'var(--green-d)';
+    const tempColor=(!c.temperature)?'var(--text2)':c.temperature>=37.5?'var(--red)':c.temperature<36?'var(--blue)':'var(--green-d)';
+    const pulseColor=(!c.pulse)?'var(--text2)':c.pulse>100||c.pulse<60?'var(--amber)':'var(--green-d)';
+    const bmi=(c.weight&&c.height)?+(c.weight/((c.height/100)**2)).toFixed(1):null;
+    const overallIcon2=c.overall_condition==='แย่ลง'?'🔴':c.overall_condition==='ดีขึ้น'?'🟢':'🟠';
+    document.getElementById('chart-detail-body').innerHTML=`
+      <div style="font-size:16px;font-weight:600;margin-bottom:2px">${d}</div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        ${c.shift?`<span class="badge bgr">${c.shift}${c.record_time?' '+c.record_time:''}</span>`:''}
+        ${c.overall_condition?`<span style="font-size:13px;font-weight:500;color:var(--text2)">${overallIcon2} อาการโดยรวม: <strong style="color:var(--text)">${c.overall_condition}</strong></span>`:''}
+      </div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:12px">บันทึกโดย: ${c.users?.full_name||'—'}</div>
+      <div class="card" style="margin:0 0 10px">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:10px;letter-spacing:.05em">สัญญาณชีพ</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div style="background:var(--surface2);border-radius:var(--rs);padding:10px;text-align:center;border:1px solid var(--border)">
+            <div style="font-size:18px;font-weight:700;color:${bpColor}">${c.bp_systolic&&c.bp_diastolic?c.bp_systolic+'/'+c.bp_diastolic:'—'}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px">BP (mmHg)</div>
+          </div>
+          <div style="background:var(--surface2);border-radius:var(--rs);padding:10px;text-align:center;border:1px solid var(--border)">
+            <div style="font-size:18px;font-weight:700;color:${pulseColor}">${c.pulse||'—'}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px">ชีพจร (ครั้ง/นาที)</div>
+          </div>
+          <div style="background:var(--surface2);border-radius:var(--rs);padding:10px;text-align:center;border:1px solid var(--border)">
+            <div style="font-size:18px;font-weight:700;color:${tempColor}">${c.temperature||'—'}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px">อุณหภูมิ (°C)</div>
+          </div>
+          <div style="background:var(--surface2);border-radius:var(--rs);padding:10px;text-align:center;border:1px solid var(--border)">
+            <div style="font-size:18px;font-weight:700;color:${spo2Color}">${c.spo2?c.spo2+'%':'—'}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px">SpO2</div>
+          </div>
+          ${c.respiratory_rate?`<div style="background:var(--surface2);border-radius:var(--rs);padding:10px;text-align:center;border:1px solid var(--border)">
+            <div style="font-size:18px;font-weight:700;color:var(--text)">${c.respiratory_rate}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px">RR (ครั้ง/นาที)</div>
+          </div>`:''}
+          ${bmi?`<div style="background:var(--surface2);border-radius:var(--rs);padding:10px;text-align:center;border:1px solid var(--border)">
+            <div style="font-size:18px;font-weight:700;color:var(--text)">${bmi}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px">BMI (${c.weight}กก. ${c.height}ซม.)</div>
+          </div>`:''}
+        </div>
+        ${c.general_condition&&c.general_condition!=='ปกติ'?`<div style="margin-top:8px"><span class="badge ba">${c.general_condition}</span></div>`:''}
+      </div>
+      <div class="card" style="margin:0 0 10px">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:10px;letter-spacing:.05em">การขับถ่าย</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="badge bgr">ปัสสาวะ: ${c.urine_output||'—'}</span>
+          <span class="badge bgr">อุจจาระ: ${c.bowel_movement||'—'}</span>
+        </div>
+        ${c.excretion_note?`<div style="font-size:13px;color:var(--text2);margin-top:8px">${c.excretion_note}</div>`:''}
+      </div>
+      <div class="card" style="margin:0 0 10px">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:10px;letter-spacing:.05em">การให้อาหาร</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <span class="badge ${c.feeding_method?.includes('สาย')?'br':'bg'}">${c.feeding_method||'—'}</span>
+          ${c.food_type?`<span class="badge bgr">${c.food_type}</span>`:''}
+          ${c.swallow_ability?`<span class="badge bb">${c.swallow_ability}</span>`:''}
+        </div>
+        ${c.aspiration_risk?`<div style="background:var(--red-l);border-radius:var(--rs);padding:6px 10px;font-size:12px;color:#9B1C15;font-weight:500;margin-bottom:6px">⚠ ระวังการสำลักอาหาร</div>`:''}
+        ${c.feeding_note?`<div style="font-size:12px;color:var(--text2)">${c.feeding_note}</div>`:''}
+      </div>
+      ${c.denture_type&&c.denture_type!=='ไม่มีฟันปลอม'?`
+      <div class="card" style="margin:0 0 10px">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:8px;letter-spacing:.05em">ฟันปลอม</div>
+        <span class="badge bgr">${c.denture_type}</span>
+        ${c.denture_self_remove?`<span class="badge bgr" style="margin-left:4px">ถอดเอง: ${c.denture_self_remove}</span>`:''}
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">
+          <div style="font-size:12px;display:flex;align-items:center;gap:6px">
+            <span style="font-size:14px">${c.denture_removed_night?'✅':'⬜'}</span>ก่อนนอน — ถอดฟันปลอมแช่น้ำ
+          </div>
+          <div style="font-size:12px;display:flex;align-items:center;gap:6px">
+            <span style="font-size:14px">${c.denture_worn_morning?'✅':'⬜'}</span>หลังตื่น — ใส่ฟันปลอม
+          </div>
+        </div>
+        ${c.denture_note?`<div style="font-size:12px;color:var(--text2);margin-top:6px">${c.denture_note}</div>`:''}
+      </div>`:''}
+      ${c.fluid_tracking?`
+      <div class="card" style="margin:0 0 10px">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:10px;letter-spacing:.05em">สมดุลน้ำ (I&O)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+          <div style="background:var(--green-l);border-radius:var(--rs);padding:10px;text-align:center">
+            <div style="font-size:16px;font-weight:700;color:var(--green-d)">${c.fluid_intake_ml||'—'}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px">Intake (มล.)</div>
+          </div>
+          <div style="background:var(--blue-l);border-radius:var(--rs);padding:10px;text-align:center">
+            <div style="font-size:16px;font-weight:700;color:var(--blue)">${c.fluid_output_ml||'—'}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px">Output (มล.)</div>
+          </div>
+          ${(c.fluid_intake_ml&&c.fluid_output_ml)?`
+          <div style="background:${c.fluid_intake_ml-c.fluid_output_ml>500?'var(--amber-l)':c.fluid_intake_ml-c.fluid_output_ml<-300?'var(--red-l)':'var(--surface2)'};border-radius:var(--rs);padding:10px;text-align:center">
+            <div style="font-size:16px;font-weight:700;color:${c.fluid_intake_ml-c.fluid_output_ml>500?'var(--amber)':c.fluid_intake_ml-c.fluid_output_ml<-300?'var(--red)':'var(--green-d)'}">${c.fluid_intake_ml-c.fluid_output_ml>0?'+':''}${c.fluid_intake_ml-c.fluid_output_ml}</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px">Balance</div>
+          </div>`:'<div></div>'}
+        </div>
+        ${c.fluid_note?`<div style="font-size:12px;color:var(--text2)">${c.fluid_note}</div>`:''}
+      </div>`:''}
+      <div class="card" style="margin:0 0 10px">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:8px;letter-spacing:.05em">ผิวหนัง/แผล</div>
+        <span class="badge ${c.skin_condition==='ปกติ'?'bg':'br'}">${c.skin_condition||'—'}</span>
+        ${c.wound_detail?`<div style="font-size:13px;color:var(--text2);margin-top:8px;white-space:pre-line">${c.wound_detail}</div>`:''}
+      </div>
+      <div class="card" style="margin:0 0 10px">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:8px;letter-spacing:.05em">อารมณ์/จิตใจ</div>
+        <span class="badge ${c.mood==='ปกติ'?'bg':c.mood==='ซึมเศร้า'?'bb':'ba'}">${c.mood||'—'}</span>
+        ${c.mood_note?`<div style="font-size:13px;color:var(--text2);margin-top:8px">${c.mood_note}</div>`:''}
+      </div>
+      <div class="card" style="margin:0 0 10px">
+        <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:10px;letter-spacing:.05em">ADL</div>
+        ${[['อาบน้ำ',c.adl_bathing],['แต่งกาย',c.adl_dressing],['รับประทานอาหาร',c.adl_eating],['เคลื่อนที่',c.adl_mobility],['ห้องน้ำ',c.adl_toileting]].map(([lbl,val])=>`
+          <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border)">
+            <span style="font-size:13px;color:var(--text2)">${lbl}</span>
+            <span style="font-size:13px;font-weight:500">${val||'—'}</span>
+          </div>`).join('')}
+      </div>
+      ${c.notes?`<div class="card" style="margin:0 0 10px"><div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:6px">บันทึกพยาบาล</div><div style="font-size:13px;color:var(--text);white-space:pre-line">${c.notes}</div></div>`:''}
+    `;
+    showChartSub('detail');
+  });
+}
+
+function confirmDelChart(){
+  document.getElementById('conf-title').textContent='ลบบันทึกการดูแล';
+  document.getElementById('conf-msg').textContent='ต้องการลบบันทึกนี้หรือไม่?';
+  document.getElementById('conf-ok').onclick=async()=>{
+    await sb.from('chart_records').delete().eq('id',editingChartId);
+    closeConfirm();showToast('ลบสำเร็จ');await loadChartList();showChartSub('list');
+  };
+  document.getElementById('confirm-del').classList.add('open');
+}
+
+function showChartSub(sub){
+  ['list','form','detail','fluid'].forEach(s=>document.getElementById('chart-'+s+'-sub').classList.remove('active'));
+  document.getElementById('chart-'+sub+'-sub').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ─── CARE PLAN ───
+let currentCPTabName='plan';
+
+async function loadCarePlanPage(){
+  const resId=document.getElementById('cp-res-sel').value;
+  currentCPResId=resId;
+  const r=allResidents.find(x=>x.id===resId);
+  document.getElementById('cp-res-name').textContent=r?.full_name||'เลือกผู้สูงอายุ';
+  document.getElementById('cp-fab').style.display=resId?'flex':'none';
+  if(!resId)return;
+  showCPTab(currentCPTabName,null);
+}
+
+function showCPTab(tab,el){
+  currentCPTabName=tab;
+  document.querySelectorAll('#cp-tabs .tpill').forEach(p=>p.classList.remove('active'));
+  if(el)el.classList.add('active');
+  else document.querySelectorAll('#cp-tabs .tpill').forEach((p,i)=>{if(['plan','barthel','appt'][i]===tab)p.classList.add('active');});
+  ['plan','barthel','appt'].forEach(t=>document.getElementById('cp-'+t+'-content').style.display=t===tab?'block':'none');
+  if(!currentCPResId)return;
+  if(tab==='plan')loadCPList();
+  else if(tab==='barthel')loadBarthelList();
+  else if(tab==='appt')loadApptList();
+}
+
+async function loadCPList(){
+  const{data}=await sb.from('care_plans').select('*,users(full_name)').eq('resident_id',currentCPResId).order('plan_date',{ascending:false});
+  const list=data||[];
+  if(!list.length){document.getElementById('cp-plan-content').innerHTML='<div class="empty"><div style="font-size:40px;margin-bottom:10px">📋</div><p>ยังไม่มีแผนการดูแล<br><small>กด + เพื่อสร้างแผน</small></p></div>';return;}
+  document.getElementById('cp-plan-content').innerHTML='<div style="height:8px"></div>'+list.map(p=>{
+    const d=new Date(p.plan_date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+    const rev=p.review_date?new Date(p.review_date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'';
+    return`<div class="card" style="margin:0 16px 10px;cursor:pointer" onclick="editCarePlan('${p.id}')">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:13px;font-weight:600">${d}</span>
+        <span class="badge bg">แผนปัจจุบัน</span>
+      </div>
+      <div style="font-size:13px;color:var(--text);margin-bottom:4px"><strong>เป้าระยะสั้น:</strong> ${p.goal_short||'—'}</div>
+      ${p.goal_long?`<div style="font-size:13px;color:var(--text2)"><strong>เป้าระยะยาว:</strong> ${p.goal_long}</div>`:''}
+      ${rev?`<div style="font-size:11px;color:var(--text3);margin-top:6px">ทบทวนแผน: ${rev}</div>`:''}
+      <div style="font-size:11px;color:var(--text3)">จัดทำโดย: ${p.users?.full_name||'—'}</div>
+    </div>`;
+  }).join('');
+}
+
+async function editCarePlan(id){
+  editingCPId=id;
+  const{data:p}=await sb.from('care_plans').select('*').eq('id',id).single();
+  if(!p)return;
+  document.getElementById('cp-form-title').textContent='แก้ไขแผนการดูแล';
+  const ss=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
+  ss('cpf-date',p.plan_date);ss('cpf-goal-short',p.goal_short);ss('cpf-goal-long',p.goal_long);
+  ss('cpf-nursing',p.nursing_plan);ss('cpf-nutrition',p.nutrition_plan);
+  ss('cpf-activity',p.activity_plan);ss('cpf-review',p.review_date);
+  showCPSub('careplan-form');
+}
+
+async function saveCarePlan(){
+  if(!currentCPResId){showToast('กรุณาเลือกผู้สูงอายุก่อน');return;}
+  const goalShort=document.getElementById('cpf-goal-short')?.value.trim();
+  if(!goalShort){showToast('กรุณากรอกเป้าหมายระยะสั้น');return;}
+  const payload={
+    resident_id:currentCPResId,
+    plan_date:document.getElementById('cpf-date')?.value,
+    goal_short:goalShort,
+    goal_long:document.getElementById('cpf-goal-long')?.value.trim()||null,
+    nursing_plan:document.getElementById('cpf-nursing')?.value.trim()||null,
+    nutrition_plan:document.getElementById('cpf-nutrition')?.value.trim()||null,
+    activity_plan:document.getElementById('cpf-activity')?.value.trim()||null,
+    review_date:document.getElementById('cpf-review')?.value||null,
+  };
+  document.getElementById('cp-save-btn').textContent='กำลังบันทึก...';
+  const{error}=editingCPId
+    ?await sb.from('care_plans').update(payload).eq('id',editingCPId)
+    :await sb.from('care_plans').insert(payload);
+  document.getElementById('cp-save-btn').textContent='บันทึกแผนการดูแล';
+  if(error){showToast('เกิดข้อผิดพลาด: '+error.message);return;}
+  showToast('บันทึกแผนสำเร็จ ✓');
+  editingCPId=null;
+  await loadCPList();showCPSub('list');
+}
+
+// ─── BARTHEL INDEX ───
+const BARTHEL_ITEMS=[
+  {key:'feeding',label:'การรับประทานอาหาร',options:[{score:0,text:'ช่วยทั้งหมด'},{score:5,text:'ช่วยบางส่วน'},{score:10,text:'ทำเองได้'}]},
+  {key:'bathing',label:'การอาบน้ำ',options:[{score:0,text:'ต้องช่วย'},{score:5,text:'ทำเองได้'}]},
+  {key:'grooming',label:'การดูแลความสะอาดส่วนตัว',options:[{score:0,text:'ต้องช่วย'},{score:5,text:'ทำเองได้'}]},
+  {key:'dressing',label:'การแต่งกาย',options:[{score:0,text:'ช่วยทั้งหมด'},{score:5,text:'ช่วยบางส่วน'},{score:10,text:'ทำเองได้'}]},
+  {key:'bowel',label:'การควบคุมการขับถ่ายอุจจาระ',options:[{score:0,text:'ควบคุมไม่ได้'},{score:5,text:'ควบคุมบางครั้ง'},{score:10,text:'ควบคุมได้'}]},
+  {key:'bladder',label:'การควบคุมการขับถ่ายปัสสาวะ',options:[{score:0,text:'ควบคุมไม่ได้'},{score:5,text:'ควบคุมบางครั้ง'},{score:10,text:'ควบคุมได้'}]},
+  {key:'toilet_use',label:'การใช้ห้องส้วม',options:[{score:0,text:'ช่วยทั้งหมด'},{score:5,text:'ช่วยบางส่วน'},{score:10,text:'ทำเองได้'}]},
+  {key:'transfer',label:'การเคลื่อนย้าย (เตียง-เก้าอี้)',options:[{score:0,text:'ทำไม่ได้'},{score:5,text:'ช่วยมาก'},{score:10,text:'ช่วยน้อย'},{score:15,text:'ทำเองได้'}]},
+  {key:'mobility',label:'การเดิน/การเคลื่อนที่',options:[{score:0,text:'เคลื่อนที่ไม่ได้'},{score:5,text:'ใช้รถเข็น'},{score:10,text:'ช่วยเดิน'},{score:15,text:'เดินเองได้'}]},
+  {key:'stairs',label:'การขึ้น-ลงบันได',options:[{score:0,text:'ทำไม่ได้'},{score:5,text:'ต้องช่วย'},{score:10,text:'ทำเองได้'}]},
+];
+let barthelScores={};
+
+function renderBarthelItems(){
+  BARTHEL_ITEMS.forEach(item=>{barthelScores[item.key]=0;});
+  document.getElementById('barthel-items').innerHTML=BARTHEL_ITEMS.map(item=>`
+    <div style="margin-bottom:14px;background:var(--surface);border-radius:var(--rs);border:1px solid var(--border);padding:12px">
+      <div style="font-size:13px;font-weight:500;margin-bottom:8px">${item.label}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${item.options.map(opt=>`
+          <button class="score-btn ${barthelScores[item.key]===opt.score?'active':''}"
+            onclick="setBarthel('${item.key}',${opt.score},this)"
+            style="flex:1;min-width:60px;font-size:12px;padding:6px 4px;height:auto">
+            ${opt.score}<br><span style="font-size:10px;font-weight:400">${opt.text}</span>
+          </button>`).join('')}
+      </div>
+    </div>`).join('');
+  updateBarthelTotal();
+}
+
+function setBarthel(key,score,btn){
+  barthelScores[key]=score;
+  const parent=btn.closest('div[style*="margin-bottom:14px"]');
+  parent.querySelectorAll('.score-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  updateBarthelTotal();
+}
+
+function updateBarthelTotal(){
+  const total=Object.values(barthelScores).reduce((a,b)=>a+b,0);
+  document.getElementById('barthel-total').textContent=total;
+  const level=total>=85?'ช่วยเหลือตนเองได้ดี':total>=60?'ต้องการความช่วยเหลือบางส่วน':total>=40?'ต้องการความช่วยเหลือมาก':'ต้องการความช่วยเหลือทั้งหมด';
+  const color=total>=85?'var(--green-d)':total>=60?'var(--teal)':total>=40?'var(--amber)':'var(--red)';
+  document.getElementById('barthel-level').textContent='/ 100 คะแนน';
+  document.getElementById('barthel-interpret').textContent=level;
+  document.getElementById('barthel-interpret').style.color=color;
+}
+
+async function loadBarthelList(){
+  const{data}=await sb.from('barthel_assessments').select('*,users(full_name)').eq('resident_id',currentCPResId).order('assessed_date',{ascending:false});
+  const list=data||[];
+  if(!list.length){document.getElementById('cp-barthel-content').innerHTML='<div class="empty"><div style="font-size:40px;margin-bottom:10px">📊</div><p>ยังไม่มีการประเมิน<br><small>กด + เพื่อประเมิน Barthel Index</small></p></div>';return;}
+  document.getElementById('cp-barthel-content').innerHTML='<div style="height:8px"></div>'+list.map(b=>{
+    const score=b.total_score||0;
+    const color=score>=85?'var(--green)':score>=60?'var(--teal)':score>=40?'var(--amber)':'var(--red)';
+    const d=new Date(b.assessed_date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+    const level=score>=85?'ช่วยเหลือตนเองได้ดี':score>=60?'บางส่วน':score>=40?'ต้องการช่วยมาก':'ต้องการช่วยทั้งหมด';
+    return`<div class="card" style="margin:0 16px 10px;display:flex;gap:12px;align-items:center">
+      <div style="width:60px;height:60px;border-radius:50%;border:4px solid ${color};display:flex;align-items:center;justify-content:center;flex-direction:column;flex-shrink:0">
+        <div style="font-size:18px;font-weight:700;color:${color};line-height:1">${score}</div>
+        <div style="font-size:9px;color:var(--text3)">/100</div>
+      </div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:600">${d}</div>
+        <div style="font-size:12px;color:${color};font-weight:500;margin-top:2px">${level}</div>
+        <div style="font-size:11px;color:var(--text3)">ประเมินโดย: ${b.users?.full_name||'—'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function saveBarthel(){
+  if(!currentCPResId){showToast('กรุณาเลือกผู้สูงอายุก่อน');return;}
+  const payload={
+    resident_id:currentCPResId,
+    assessed_date:document.getElementById('bf-date')?.value,
+    ...barthelScores,
+    notes:document.getElementById('bf-notes')?.value.trim()||null,
+  };
+  document.getElementById('barthel-save-btn').textContent='กำลังบันทึก...';
+  const{error}=await sb.from('barthel_assessments').insert(payload);
+  document.getElementById('barthel-save-btn').textContent='บันทึกการประเมิน';
+  if(error){showToast('เกิดข้อผิดพลาด: '+error.message);return;}
+  showToast('บันทึก Barthel Index สำเร็จ ✓');
+  await loadBarthelList();showCPSub('list');
+  showCPTab('barthel',null);
+}
+
+// ─── APPOINTMENTS ───
+async function loadApptList(){
+  const{data}=await sb.from('appointments').select('*,users(full_name)').eq('resident_id',currentCPResId).order('appt_date',{ascending:true});
+  const list=data||[];
+  const today=new Date().toISOString().split('T')[0];
+  const upcoming=list.filter(a=>a.appt_date>=today);
+  const past=list.filter(a=>a.appt_date<today);
+  let html='<div style="height:8px"></div>';
+  if(upcoming.length){
+    html+='<div class="slabel">นัดหมายที่จะมาถึง</div>';
+    html+=upcoming.map(a=>renderAppt(a,false)).join('');
+  }
+  if(past.length){
+    html+='<div class="slabel">นัดหมายที่ผ่านมา</div>';
+    html+=past.map(a=>renderAppt(a,true)).join('');
+  }
+  if(!list.length)html='<div class="empty"><div style="font-size:40px;margin-bottom:10px">📅</div><p>ยังไม่มีนัดหมาย<br><small>กด + เพื่อเพิ่มนัดหมาย</small></p></div>';
+  document.getElementById('cp-appt-content').innerHTML=html;
+}
+
+function renderAppt(a,isPast){
+  const d=new Date(a.appt_date+'T00:00:00');
+  const day=d.getDate();
+  const month=d.toLocaleDateString('th-TH',{month:'short'});
+  const typeColor={pt:'bp',doctor:'bg',dental:'ba',other:'bgr'};
+  const typeLabel={pt:'กายภาพ',doctor:'พบแพทย์',dental:'ทันตกรรม',other:'อื่นๆ'};
+  const tc=typeColor[a.appt_type]||'bgr';
+  const tl=typeLabel[a.appt_type]||a.appt_type;
+  return`<div class="appt-item" style="${isPast?'opacity:0.6':''}">
+    <div class="appt-date-box">
+      <div class="appt-day">${day}</div>
+      <div class="appt-month">${month}</div>
+    </div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <span class="badge ${tc}">${tl}</span>
+        ${a.appt_time?`<span style="font-size:12px;color:var(--text2)">${a.appt_time.substring(0,5)} น.</span>`:''}
+      </div>
+      ${a.location?`<div style="font-size:13px;font-weight:500;margin-top:4px">${a.location}</div>`:''}
+      ${a.detail?`<div style="font-size:12px;color:var(--text2);margin-top:2px">${a.detail}</div>`:''}
+      <div style="font-size:11px;color:var(--text3);margin-top:4px">${isPast?'ผ่านไปแล้ว':'กำลังจะมาถึง'}</div>
+    </div>
+    <button onclick="delAppt('${a.id}')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:18px;flex-shrink:0;padding:4px">×</button>
+  </div>`;
+}
+
+async function saveAppt(){
+  if(!currentCPResId){showToast('กรุณาเลือกผู้สูงอายุก่อน');return;}
+  const typeMap={'กายภาพ':'pt','พบแพทย์':'doctor','ทันตกรรม':'dental','อื่นๆ':'other'};
+  const typeSel=getSelR('appt-type-g');
+  const payload={
+    resident_id:currentCPResId,
+    appt_date:document.getElementById('af-date')?.value,
+    appt_time:document.getElementById('af-time')?.value||null,
+    appt_type:typeMap[typeSel]||'other',
+    location:document.getElementById('af-location')?.value.trim()||null,
+    detail:document.getElementById('af-detail')?.value.trim()||null,
+  };
+  if(!payload.appt_date){showToast('กรุณาระบุวันที่นัด');return;}
+  document.getElementById('appt-save-btn').textContent='กำลังบันทึก...';
+  const{error}=await sb.from('appointments').insert(payload);
+  document.getElementById('appt-save-btn').textContent='บันทึกนัดหมาย';
+  if(error){showToast('เกิดข้อผิดพลาด: '+error.message);return;}
+  showToast('บันทึกนัดหมายสำเร็จ ✓');
+  await loadApptList();showCPSub('list');
+  showCPTab('appt',null);
+}
+
+async function delAppt(id){
+  document.getElementById('conf-title').textContent='ลบนัดหมาย';
+  document.getElementById('conf-msg').textContent='ต้องการลบนัดหมายนี้หรือไม่?';
+  document.getElementById('conf-ok').onclick=async()=>{
+    await sb.from('appointments').delete().eq('id',id);
+    closeConfirm();showToast('ลบนัดหมายสำเร็จ');loadApptList();
+  };
+  document.getElementById('confirm-del').classList.add('open');
+}
+
+function handleCPFab(){
+  if(currentCPTabName==='plan'){editingCPId=null;document.getElementById('cp-form-title').textContent='สร้างแผนการดูแล';['cpf-date','cpf-goal-short','cpf-goal-long','cpf-nursing','cpf-nutrition','cpf-activity','cpf-review'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('cpf-date').value=new Date().toISOString().split('T')[0];showCPSub('careplan-form');}
+  else if(currentCPTabName==='barthel'){renderBarthelItems();document.getElementById('bf-date').value=new Date().toISOString().split('T')[0];showCPSub('barthel-form');}
+  else if(currentCPTabName==='appt'){['af-date','af-time','af-location','af-detail'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('af-date').value=new Date().toISOString().split('T')[0];selRByVal('appt-type-g','กายภาพ');showCPSub('appt-form');}
+}
+
+function showCPSub(sub){
+  ['careplan-list','careplan-form','barthel-form','appt-form'].forEach(s=>{
+    const el=document.getElementById(s+'-sub');if(el)el.classList.remove('active');
+  });
+  const target=document.getElementById(sub+'-sub');
+  if(target)target.classList.add('active');
+  else document.getElementById('careplan-list-sub').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ─── PT ───
+async function loadPTList(){
+  const resId=document.getElementById('pt-res-sel').value;
+  currentPTResId=resId;
+  const r=allResidents.find(x=>x.id===resId);
+  document.getElementById('pt-res-name').textContent=r?.full_name||'เลือกผู้สูงอายุ';
+  document.getElementById('pt-fab').style.display=resId?'flex':'none';
+  if(!resId){document.getElementById('pt-list').innerHTML='<div class="empty"><div style="font-size:40px;margin-bottom:10px">🏃</div><p>เลือกผู้สูงอายุเพื่อดูประวัติกายภาพ</p></div>';return;}
+  document.getElementById('pt-list').innerHTML='<div class="loader"><div class="spinner"></div></div>';
+  const{data}=await sb.from('pt_records').select('*,users(full_name)').eq('resident_id',resId).order('session_date',{ascending:false});
+  const list=data||[];
+  if(!list.length){document.getElementById('pt-list').innerHTML='<div class="empty"><div style="font-size:40px;margin-bottom:10px">🏃</div><p>ยังไม่มีบันทึกกายภาพ<br><small>กด + เพื่อเริ่มบันทึก</small></p></div>';return;}
+  const typeLabel={initial_assessment:'ประเมินเริ่มต้น',treatment:'รักษา',re_assessment:'ประเมินซ้ำ'};
+  const typeColor={initial_assessment:'bp',treatment:'bt2',re_assessment:'ba'};
+  document.getElementById('pt-list').innerHTML='<div style="height:8px"></div>'+list.map(p=>{
+    const d=new Date(p.session_date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+    const tl=typeLabel[p.session_type]||p.session_type;
+    const tc=typeColor[p.session_type]||'bgr';
+    const techs=Array.isArray(p.techniques)?p.techniques:(p.techniques?JSON.parse(p.techniques):[]);
+    const equips=Array.isArray(p.equipment)?p.equipment:(p.equipment?JSON.parse(p.equipment):[]);
+    return`<div class="pt-session ${p.session_type||'treatment'}" onclick="editPT('${p.id}')">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:14px;font-weight:600">${d}</span>
+        <span class="badge ${tc}">${tl}</span>
+      </div>
+      ${p.chief_complaint?`<div style="font-size:13px;color:var(--text2);margin-bottom:4px">${p.chief_complaint}</div>`:''}
+      ${techs.length?`<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${techs.map(t=>`<span class="badge bp" style="font-size:10px">${t}</span>`).join('')}</div>`:''}
+      ${equips.length?`<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${equips.map(e=>`<span class="badge bt2" style="font-size:10px">${e}</span>`).join('')}</div>`:''}
+      ${p.outcome?`<div style="font-size:12px;color:var(--text);margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><strong>ผลลัพธ์:</strong> ${p.outcome}</div>`:''}
+      <div style="font-size:11px;color:var(--text3);margin-top:4px">นักกายภาพ: ${p.users?.full_name||'—'}</div>
+    </div>`;
+  }).join('');
+}
+
+function showPTForm(id){
+  editingPTId=id;
+  document.getElementById('pt-form-title').textContent=id?'แก้ไขบันทึกกายภาพ':'บันทึกกายภาพบำบัด';
+  document.getElementById('del-pt-sec').style.display=id?'block':'none';
+  if(!id){
+    document.getElementById('ptf-date').value=new Date().toISOString().split('T')[0];
+    ['ptf-complaint','ptf-diagnosis','ptf-goal-short','ptf-goal-long','ptf-outcome','ptf-hep','ptf-notes','ptf-next'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    selRByVal('pt-type-g','รักษา');
+    techniquesChips=[];equipmentChips=[];
+    renderChips('techniques');renderChips('equipment');
+  }
+  showPTSub('form');
+  ptListsLoaded=false;
+  loadPTLists();
+}
+
+async function editPT(id){
+  editingPTId=id;
+  const{data:p}=await sb.from('pt_records').select('*').eq('id',id).single();
+  if(!p){showToast('ไม่พบข้อมูล');return;}
+  document.getElementById('pt-form-title').textContent='แก้ไขบันทึกกายภาพ';
+  document.getElementById('del-pt-sec').style.display='block';
+  const ss=(elId,v)=>{const el=document.getElementById(elId);if(el)el.value=v||'';};
+  ss('ptf-date',p.session_date);ss('ptf-complaint',p.chief_complaint);
+  ss('ptf-diagnosis',p.diagnosis);ss('ptf-goal-short',p.goal_short);
+  ss('ptf-goal-long',p.goal_long);ss('ptf-outcome',p.outcome);
+  ss('ptf-hep',p.home_program);ss('ptf-next',p.next_session);ss('ptf-notes',p.notes);
+  const typeMap={initial_assessment:'ประเมินเริ่มต้น',treatment:'รักษา',re_assessment:'ประเมินซ้ำ'};
+  selRByVal('pt-type-g',typeMap[p.session_type]||'รักษา');
+  techniquesChips=Array.isArray(p.techniques)?[...p.techniques]:(p.techniques?JSON.parse(p.techniques):[]);
+  equipmentChips=Array.isArray(p.equipment)?[...p.equipment]:(p.equipment?JSON.parse(p.equipment):[]);
+  renderChips('techniques');renderChips('equipment');
+  showPTSub('form');
+}
+
+async function savePT(){
+  if(!currentPTResId){showToast('กรุณาเลือกผู้สูงอายุก่อน');return;}
+  const outcome=document.getElementById('ptf-outcome')?.value.trim();
+  if(!outcome){showToast('กรุณากรอกผลลัพธ์การรักษา');return;}
+  const typeMap={'ประเมินเริ่มต้น':'initial_assessment','รักษา':'treatment','ประเมินซ้ำ':'re_assessment'};
+  const typeSel=getSelR('pt-type-g');
+  const payload={
+    resident_id:currentPTResId,
+    session_date:document.getElementById('ptf-date')?.value,
+    session_type:typeMap[typeSel]||'treatment',
+    chief_complaint:document.getElementById('ptf-complaint')?.value.trim()||null,
+    diagnosis:document.getElementById('ptf-diagnosis')?.value.trim()||null,
+    goal_short:document.getElementById('ptf-goal-short')?.value.trim()||null,
+    goal_long:document.getElementById('ptf-goal-long')?.value.trim()||null,
+    techniques:JSON.stringify(techniquesChips),
+    equipment:JSON.stringify(equipmentChips),
+    outcome,
+    home_program:document.getElementById('ptf-hep')?.value.trim()||null,
+    next_session:document.getElementById('ptf-next')?.value||null,
+    notes:document.getElementById('ptf-notes')?.value.trim()||null,
+  };
+  document.getElementById('pt-save-btn').textContent='กำลังบันทึก...';
+  const{error}=editingPTId
+    ?await sb.from('pt_records').update(payload).eq('id',editingPTId)
+    :await sb.from('pt_records').insert(payload);
+  document.getElementById('pt-save-btn').textContent='บันทึกกายภาพ';
+  if(error){showToast('เกิดข้อผิดพลาด: '+error.message);return;}
+  showToast('บันทึกกายภาพสำเร็จ ✓');
+  editingPTId=null;
+  await loadPTList();showPTSub('list');
+}
+
+function confirmDelPT(){
+  document.getElementById('conf-title').textContent='ลบบันทึกกายภาพ';
+  document.getElementById('conf-msg').textContent='ต้องการลบบันทึกนี้หรือไม่?';
+  document.getElementById('conf-ok').onclick=async()=>{
+    await sb.from('pt_records').delete().eq('id',editingPTId);
+    closeConfirm();showToast('ลบสำเร็จ');await loadPTList();showPTSub('list');
+  };
+  document.getElementById('confirm-del').classList.add('open');
+}
+
+function showPTSub(sub){
+  ['list','form'].forEach(s=>document.getElementById('pt-'+s+'-sub').classList.remove('active'));
+  document.getElementById('pt-'+sub+'-sub').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ─── PT DROPDOWN CHIPS ───
+const DEFAULT_TECHNIQUES=[
+  'Ultrasound','TENS','Manual therapy','Exercise','Heat therapy',
+  'Cold therapy','Massage','Stretching','Balance training',
+  'Gait training','Strengthening','ROM exercise','Electrotherapy',
+  'Hydrotherapy','Breathing exercise'
+];
+const DEFAULT_EQUIPMENT=[
+  'Walker','Resistance band','Balance board','Parallel bars',
+  'Treadmill','Exercise bike','Dumbbell','Theraband',
+  'TENS machine','Ultrasound machine','Hot pack','Cold pack',
+  'Foam roller','Massage ball','Gait belt','Wheelchair','Crutches'
+];
+
+let ptListsLoaded=false;
+
+async function loadPTLists(){
+  if(ptListsLoaded)return;
+  ptListsLoaded=true;
+  try{
+    const resIds=allResidents.map(r=>r.id).filter(Boolean);
+    if(!resIds.length)return;
+    const{data}=await sb.from('pt_records').select('techniques,equipment').in('resident_id',resIds);
+    (data||[]).forEach(r=>{
+      const techs=Array.isArray(r.techniques)?r.techniques:(r.techniques?JSON.parse(r.techniques):[]);
+      const equips=Array.isArray(r.equipment)?r.equipment:(r.equipment?JSON.parse(r.equipment):[]);
+      techs.forEach(t=>{if(t&&!DEFAULT_TECHNIQUES.includes(t))DEFAULT_TECHNIQUES.push(t);});
+      equips.forEach(e=>{if(e&&!DEFAULT_EQUIPMENT.includes(e))DEFAULT_EQUIPMENT.push(e);});
+    });
+  }catch(e){console.warn('loadPTLists:',e);}
+}
+
+function getList(type){return type==='techniques'?DEFAULT_TECHNIQUES:DEFAULT_EQUIPMENT;}
+function getChips(type){return type==='techniques'?techniquesChips:equipmentChips;}
+
+function showPTDropdown(type,val){
+  loadPTLists().then(()=>filterPTList(type,val||''));
+}
+
+function filterPTList(type,val){
+  const dd=document.getElementById(type+'-dropdown');if(!dd)return;
+  const q=(val||'').toLowerCase().trim();
+  const all=getList(type);
+  const selected=getChips(type);
+  const filtered=q?all.filter(n=>n.toLowerCase().includes(q)&&!selected.includes(n)):all.filter(n=>!selected.includes(n));
+  if(!filtered.length&&!q){dd.style.display='none';return;}
+  const addNew=q&&!all.some(n=>n.toLowerCase()===q.toLowerCase())&&!selected.map(s=>s.toLowerCase()).includes(q);
+  dd.innerHTML=(addNew?`<div onclick="selectPTChip('${type}','${val.trim().replace(/'/g,"\\'")}',true)"
+    style="padding:10px 14px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);color:var(--green-d);font-weight:500;display:flex;align-items:center;gap:6px"
+    onmouseenter="this.style.background='var(--green-l)'" onmouseleave="this.style.background=''">
+    <span style="font-size:16px">+</span> เพิ่ม "${val.trim()}"
+  </div>`:'')
+  +filtered.slice(0,12).map(n=>`<div onclick="selectPTChip('${type}','${n.replace(/'/g,"\\'")}',false)"
+    style="padding:10px 14px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px"
+    onmouseenter="this.style.background='var(--surface2)'" onmouseleave="this.style.background=''">
+    <span style="font-size:14px">${type==='techniques'?'⚡':'🔧'}</span> ${n}
+  </div>`).join('');
+  dd.style.display='block';
+}
+
+function selectPTChip(type,val,isNew){
+  const arr=getChips(type);
+  if(val&&!arr.includes(val)){
+    arr.push(val);
+    if(isNew&&!getList(type).includes(val))getList(type).push(val);
+    renderChips(type);
+  }
+  const inp=document.getElementById(type+'-inp');
+  if(inp){inp.value='';inp.focus();}
+  hidePTDropdown(type);
+}
+
+function hidePTDropdown(type){
+  const dd=document.getElementById(type+'-dropdown');
+  if(dd)dd.style.display='none';
+}
+
+function handlePTChipKey(type,e){
+  if(e.key==='Enter'||e.key===','){
+    e.preventDefault();
+    const inp=document.getElementById(type+'-inp');
+    const val=(inp.value||'').trim();
+    if(val)selectPTChip(type,val,true);
+    else hidePTDropdown(type);
+  } else if(e.key==='Escape'){
+    hidePTDropdown(type);
+  }
+}
+
+function removeChip(type,val){
+  if(type==='techniques')techniquesChips=techniquesChips.filter(x=>x!==val);
+  else equipmentChips=equipmentChips.filter(x=>x!==val);
+  renderChips(type);
+}
+
+function renderChips(type){
+  const wrap=document.getElementById(type+'-wrap');
+  const inp=document.getElementById(type+'-inp');
+  if(!wrap||!inp)return;
+  const arr=getChips(type);
+  wrap.innerHTML='';
+  arr.forEach(v=>{
+    const span=document.createElement('span');
+    span.className='chip';
+    span.style.background=type==='techniques'?'var(--purple-l)':'var(--teal-l)';
+    span.style.color=type==='techniques'?'var(--purple)':'var(--teal)';
+    const txt=document.createTextNode(v+' ');
+    const x=document.createElement('span');
+    x.className='chip-x';x.textContent='×';
+    x.onclick=function(){removeChip(type,v);};
+    span.appendChild(txt);span.appendChild(x);
+    wrap.appendChild(span);
+  });
+  wrap.appendChild(inp);
+  inp.placeholder=arr.length?'เพิ่มรายการ...':'พิมพ์หรือเลือก...';
+}
+
+// ─── CHART FORM HELPERS ───
+function selectOverall(el, type){
+  // Reset all to white
+  document.querySelectorAll('#overall-g .rbtn').forEach(b=>{
+    b.classList.remove('sel');
+    b.style.background='var(--surface)';
+    b.style.borderColor='var(--border2)';
+    b.style.color='var(--text2)';
+    b.style.fontWeight='400';
+  });
+  // Apply color to selected
+  el.classList.add('sel');
+  el.style.fontWeight='500';
+  if(type==='worse'){
+    el.style.background='#FCEBEB';
+    el.style.borderColor='#E24B4A';
+    el.style.color='#9B1C15';
+  } else if(type==='same'){
+    el.style.background='#FEF3DC';
+    el.style.borderColor='#E08B00';
+    el.style.color='#8A5700';
+  } else {
+    el.style.background='var(--green-l)';
+    el.style.borderColor='var(--green)';
+    el.style.color='var(--green-d)';
+  }
+}
+
+function initShift(){
+  const now=new Date();
+  const h=now.getHours();
+  // เวรเช้า 08:00-20:00, เวรดึก 20:00-08:00
+  const isMorning=h>=8&&h<20;
+  selRByVal('shift-g',isMorning?'เวรเช้า':'เวรดึก');
+  // Set current time
+  const timeStr=String(h).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const tEl=document.getElementById('cf-time');
+  if(tEl)tEl.value=timeStr;
+}
+
+// ─── HELPERS ───
+function selR(gid,el){document.querySelectorAll('#'+gid+' .rbtn').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');}
+function selRByVal(gid,val){
+  document.querySelectorAll('#'+gid+' .rbtn').forEach(b=>{
+    b.classList.toggle('sel',b.textContent.trim()===val);
+  });
+}
+function getSelR(gid){return document.querySelector('#'+gid+' .rbtn.sel')?.textContent.trim()||'';}
+function closeConfirm(){document.getElementById('confirm-del').classList.remove('open');}
+document.getElementById('confirm-del').addEventListener('click',e=>{if(e.target===document.getElementById('confirm-del'))closeConfirm();});
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>

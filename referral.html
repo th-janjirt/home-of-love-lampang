@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ส่งตัวผู้ป่วย — Home of Love</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --green:#2E7D32;--green-l:#E8F5E9;--green-d:#1B5E20;
+  --border:rgba(0,0,0,0.1);--text:#1A2E1A;--text2:#4A6050;
+  --font:'Sarabun',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:#F0F7F0;color:var(--text);min-height:100vh}
+
+/* SCREEN VIEW */
+.screen-wrap{max-width:680px;margin:0 auto;padding:16px}
+.topbar{background:white;border-radius:12px;padding:14px 16px;margin-bottom:12px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.back-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:white;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;color:var(--text)}
+.card{background:white;border-radius:12px;padding:16px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.sec-title{font-size:11px;font-weight:600;color:var(--green-d);letter-spacing:.06em;text-transform:uppercase;background:var(--green-l);padding:7px 14px;margin:14px -16px 12px;border-radius:0}
+.fgroup{margin-bottom:12px}
+.lbl{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:4px;display:block}
+.input{width:100%;border:1px solid rgba(0,0,0,.15);border-radius:8px;padding:9px 12px;font-size:14px;font-family:var(--font);color:var(--text);outline:none;transition:border-color .15s;background:white}
+.input:focus{border-color:var(--green)}
+textarea.input{resize:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:8px;font-size:14px;font-weight:500;border:none;cursor:pointer;font-family:var(--font);transition:all .15s;width:100%}
+.bgreen{background:var(--green);color:white}
+.bgreen:active{background:var(--green-d)}
+.bol{background:var(--green-l);color:var(--green-d);border:1px solid var(--green)}
+.info-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+.info-lbl{color:var(--text2)}
+.info-val{font-weight:500;text-align:right;max-width:200px}
+.badge{display:inline-flex;font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;background:var(--green-l);color:var(--green-d)}
+.loader{display:flex;align-items:center;justify-content:center;padding:32px;gap:10px;color:var(--text2)}
+.spinner{width:22px;height:22px;border:2px solid rgba(0,0,0,.1);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#1A2E1A;color:white;padding:10px 18px;border-radius:20px;font-size:13px;z-index:999;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.drug-item{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+.drug-item:last-child{border:none}
+
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+
+/* ─── PRINT STYLES ─── */
+@media print {
+  @page{size:A4;margin:15mm 15mm 15mm 15mm}
+  body{background:white!important;font-size:14pt}
+  .screen-wrap{max-width:100%;padding:0}
+  .topbar,.btn-row,.screen-only{display:none!important}
+  .card{box-shadow:none;border:none;padding:0;margin:0;border-radius:0}
+  .print-form{display:block!important}
+}
+.print-form{display:none}
+
+/* PRINT FORM LAYOUT */
+.pf-page{font-family:'Sarabun',sans-serif;font-size:13pt;line-height:1.8;color:#000}
+.pf-title{text-align:center;font-size:15pt;font-weight:700;margin-bottom:4pt}
+.pf-subtitle{text-align:center;font-size:13pt;margin-bottom:14pt}
+.pf-header{display:flex;justify-content:space-between;margin-bottom:8pt}
+.pf-section{margin-bottom:10pt}
+.pf-label{font-weight:600;margin-bottom:2pt}
+.pf-line{border-bottom:1px dotted #000;min-height:20pt;margin-bottom:4pt;padding-bottom:2pt}
+.pf-line-inline{display:inline-block;border-bottom:1px dotted #000;min-width:80pt;vertical-align:bottom}
+.pf-sign{margin-top:30pt;text-align:right}
+.pf-sign-line{display:inline-block;border-bottom:1px solid #000;width:160pt;margin-bottom:4pt}
+</style>
+</head>
+<body>
+
+<!-- SCREEN UI -->
+<div class="screen-wrap">
+  <div class="topbar">
+    <a href="index.html" class="back-btn">
+      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg>
+    </a>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:600">ส่งตัวผู้ป่วย</div>
+      <div style="font-size:11px;color:var(--text2)">บ้านพักผู้สูงอายุ โฮม ออฟ เลิฟ</div>
+    </div>
+  </div>
+  <!-- Tabs -->
+  <div style="display:flex;gap:8px;padding:4px 0 8px">
+    <button class="tab-btn active" id="tab-new" onclick="switchTab('new')"
+      style="flex:1;padding:9px;border-radius:8px;border:1px solid var(--green);background:var(--green);color:white;font-size:13px;font-weight:500;font-family:var(--font);cursor:pointer">
+      + สร้างหนังสือส่งตัว
+    </button>
+    <button class="tab-btn" id="tab-history" onclick="switchTab('history')"
+      style="flex:1;padding:9px;border-radius:8px;border:1px solid rgba(0,0,0,.15);background:white;color:var(--text2);font-size:13px;font-weight:500;font-family:var(--font);cursor:pointer">
+      ประวัติการส่งตัว
+    </button>
+  </div>
+
+  <!-- New Referral Panel -->
+  <div id="panel-new">
+  <!-- Select Resident -->
+  <div class="card">
+    <div class="fgroup">
+      <label class="lbl">เลือกผู้สูงอายุ</label>
+      <select class="input" id="res-sel" onchange="loadResidentData()">
+        <option value="">เลือกผู้สูงอายุ...</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Resident Info (auto-filled) -->
+  <div id="res-info" style="display:none">
+    <div class="card">
+      <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;letter-spacing:.05em">ข้อมูลผู้ป่วย (จากระบบ)</div>
+      <div class="info-row"><span class="info-lbl">ชื่อ-นามสกุล</span><span class="info-val" id="d-name">—</span></div>
+      <div class="info-row"><span class="info-lbl">อายุ</span><span class="info-val" id="d-age">—</span></div>
+      <div class="info-row"><span class="info-lbl">เลขบัตรประชาชน</span><span class="info-val" id="d-nid">—</span></div>
+      <div class="info-row"><span class="info-lbl">ที่อยู่</span><span class="info-val" id="d-addr">—</span></div>
+      <div class="info-row"><span class="info-lbl">สิทธิ์การรักษา</span><span class="info-val" id="d-coverage">—</span></div>
+      <div class="info-row"><span class="info-lbl">โทรศัพท์ญาติ</span><span class="info-val" id="d-contact">—</span></div>
+      <div class="info-row" style="border:none"><span class="info-lbl">โรคประจำตัว</span><span class="info-val" id="d-conditions">—</span></div>
+    </div>
+
+    <!-- Drug History from System -->
+    <div class="card">
+      <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;letter-spacing:.05em">รายการยาปัจจุบัน (Drug History)</div>
+      <div id="drug-list"><div class="loader"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- Last Vital Signs -->
+    <div class="card">
+      <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;letter-spacing:.05em">สัญญาณชีพล่าสุด</div>
+      <div id="vital-info"><div class="loader"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- Fields to fill -->
+    <div class="card">
+      <div class="sec-title">ประวัติการเจ็บป่วยปัจจุบัน</div>
+      <div class="fgroup">
+        <label class="lbl">อาการที่นำส่ง / ประวัติการเจ็บป่วยปัจจุบัน</label>
+        <textarea class="input" id="chief-complaint" rows="4" placeholder="อธิบายอาการ วันเริ่มป่วย สาเหตุที่นำส่ง..."></textarea>
+      </div>
+
+      <div class="sec-title">การพยาบาลเบื้องต้น</div>
+      <div class="fgroup">
+        <label class="lbl">การพยาบาลที่ให้ไปแล้วเบื้องต้น</label>
+        <textarea class="input" id="nursing-done" rows="3" placeholder="เช่น ให้ออกซิเจน, ให้ยา, ปฐมพยาบาล..."></textarea>
+      </div>
+
+      <div class="sec-title">ข้อมูลเพิ่มเติม</div>
+      <div class="fgroup">
+        <label class="lbl">ส่งตัวไปยัง</label>
+        <input type="text" class="input" id="refer-to" placeholder="เช่น รพ.มหาราชนครเชียงใหม่">
+      </div>
+      <div class="g2">
+        <div class="fgroup">
+          <label class="lbl">วันที่ส่งตัว</label>
+          <input type="date" class="input" id="refer-date">
+        </div>
+        <div class="fgroup">
+          <label class="lbl">เวลา</label>
+          <input type="time" class="input" id="refer-time">
+        </div>
+      </div>
+      <div class="fgroup">
+        <label class="lbl">ผู้ส่งตัว (ชื่อพยาบาล/ผู้ดูแล)</label>
+        <input type="text" class="input" id="sender-name" placeholder="ชื่อ-นามสกุล">
+      </div>
+      <div class="fgroup">
+        <label class="lbl">ตำแหน่ง</label>
+        <input type="text" class="input" id="sender-pos" placeholder="เช่น พยาบาลวิชาชีพ">
+      </div>
+    </div>
+
+    <!-- Print ready banner (shown after save) -->
+    <div id="print-ready-banner" style="display:none;background:#E8F5E9;border:2px solid var(--green);border-radius:12px;padding:16px;margin-bottom:12px;text-align:center">
+      <div style="font-size:20px;margin-bottom:6px">✅</div>
+      <div style="font-size:15px;font-weight:600;color:var(--green-d);margin-bottom:4px">บันทึกสำเร็จแล้ว!</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px">กดปุ่มด้านล่างเพื่อสร้างและดาวน์โหลด PDF</div>
+      <a id="pdf-link" href="pdf-generator.html" target="_blank"
+        style="display:block;width:100%;padding:13px;background:var(--green);color:white;border-radius:8px;font-size:15px;font-weight:600;text-decoration:none;box-sizing:border-box">
+        📄 สร้าง & ดาวน์โหลด PDF
+      </a>
+      <div style="font-size:11px;color:var(--text2);margin-top:8px">ไฟล์ PDF จะดาวน์โหลดอัตโนมัติ</div>
+    </div>
+    <div class="btn-row" style="display:flex;gap:8px;margin-bottom:24px">
+      <button class="btn bgreen" onclick="saveAndPrint()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        บันทึก & พิมพ์ PDF
+      </button>
+
+    </div>
+  </div><!-- end res-info -->
+  </div><!-- end res-info -->
+</div><!-- end panel-new -->
+
+<!-- HISTORY PANEL -->
+<div id="panel-history" style="display:none">
+  <div class="card">
+    <div class="fgroup">
+      <label class="lbl">เลือกผู้สูงอายุ</label>
+      <select class="input" id="hist-res-sel" onchange="loadHistory()">
+        <option value="">ทั้งหมด</option>
+      </select>
+    </div>
+  </div>
+  <div id="history-list">
+    <div class="loader"><div class="spinner"></div><span style="font-size:13px;color:white">กำลังโหลด...</span></div>
+  </div>
+</div>
+
+</div><!-- end screen-wrap -->
+
+<!-- PRINT FORM (hidden on screen, shown on print) -->
+<div class="print-form" id="print-form">
+  <div class="pf-page">
+    <div class="pf-title">หนังสือส่งตัวผู้ป่วยรับการรักษาต่อ</div>
+    <div class="pf-subtitle">บ้านพักผู้สูงอายุ โฮม ออฟ เลิฟ</div>
+
+    <div class="pf-header">
+      <div>จากบ้านพักผู้สูงอายุ โฮมออฟเลิฟ</div>
+      <div>
+        <span>วันที่ <span id="pf-date" class="pf-line-inline" style="min-width:120pt"></span></span><br>
+        <span>โทรศัพท์ : 054-260238</span>
+      </div>
+    </div>
+
+    <div class="pf-section">
+      ขอส่งผู้ป่วยชื่อ <span id="pf-name" class="pf-line-inline" style="min-width:200pt"></span>
+      อายุ <span id="pf-age" class="pf-line-inline" style="min-width:40pt"></span> ปี<br>
+      เลขบัตรประชาชน <span id="pf-nid" class="pf-line-inline" style="min-width:160pt"></span><br>
+      บ้านเลขที่ <span id="pf-addr" class="pf-line-inline" style="min-width:240pt"></span> จังหวัดลำปาง<br>
+      สิทธิ์การรักษา <span id="pf-coverage" class="pf-line-inline" style="min-width:160pt"></span>
+      เบอร์โทรญาติ <span id="pf-contact" class="pf-line-inline" style="min-width:120pt"></span>
+    </div>
+
+    <div class="pf-section">
+      <div class="pf-label">ประวัติการเจ็บป่วยปัจจุบัน</div>
+      <div id="pf-complaint" class="pf-line"></div>
+      <div class="pf-line"></div>
+      <div class="pf-line"></div>
+    </div>
+
+    <div class="pf-section">
+      <div class="pf-label">โรคประจำตัว</div>
+      <div id="pf-conditions" class="pf-line"></div>
+      <div class="pf-line"></div>
+    </div>
+
+    <div class="pf-section">
+      <div class="pf-label">Drug history</div>
+      <div id="pf-drugs" class="pf-line"></div>
+      <div class="pf-line"></div>
+      <div class="pf-line"></div>
+      <div class="pf-line"></div>
+    </div>
+
+    <div class="pf-section">
+      <div class="pf-label">การพยาบาลที่ให้ไปแล้วเบื้องต้น</div>
+      <div id="pf-nursing" class="pf-line"></div>
+      <div class="pf-line"></div>
+      <div class="pf-line"></div>
+    </div>
+
+    <div class="pf-sign">
+      <div><div class="pf-sign-line" id="pf-sender-name"></div></div>
+      <div style="font-size:11pt;margin-bottom:4pt">(<span id="pf-sender-name2"></span>)</div>
+      <div>ตำแหน่ง <span id="pf-sender-pos" class="pf-line-inline" style="min-width:140pt"></span></div>
+      <div style="margin-top:6pt"><span id="pf-sign-date" class="pf-line-inline" style="min-width:80pt"></span> / <span id="pf-sign-month" class="pf-line-inline" style="min-width:80pt"></span> / <span id="pf-sign-year" class="pf-line-inline" style="min-width:60pt"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL='https://vvzpxxghxtpfmgbixemr.supabase.co';
+const SUPABASE_KEY='sb_publishable_EkjpJMPtiOW1DUAAvVKWkw_duf2n0xo';
+const FACILITY_ID='0520718c-f7f6-442c-89fb-b1598f209e7d';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let allResidents=[], currentResident=null, lastVitalData=null;
+
+window.onload=async()=>{
+  const now=new Date();
+  document.getElementById('refer-date').value=now.toISOString().split('T')[0];
+  document.getElementById('refer-time').value=now.toTimeString().substring(0,5);
+  const{data}=await sb.from('residents').select('*').eq('facility_id',FACILITY_ID).order('full_name');
+  allResidents=data||[];
+  const resSel=document.getElementById('res-sel');
+  if(resSel){
+    resSel.innerHTML='<option value="">เลือกผู้สูงอายุ...</option>';
+    allResidents.forEach(r=>{
+      const o=document.createElement('option');
+      o.value=r.id;o.textContent=r.full_name+' (ห้อง '+(r.room_no||'-')+')';
+      resSel.appendChild(o);
+    });
+  }
+  // populate hist-res-sel
+  const histSel=document.getElementById('hist-res-sel');
+  if(histSel){
+    const curVal=histSel.value;
+    histSel.innerHTML='<option value="">ทั้งหมด</option>';
+    allResidents.forEach(r=>{
+      const o=document.createElement('option');
+      o.value=r.id;o.textContent=r.full_name+' (ห้อง '+(r.room_no||'-')+')';
+      histSel.appendChild(o);
+    });
+    histSel.value=curVal;
+  }
+};
+
+// ── TABS ──
+function switchTab(tab){
+  document.getElementById('panel-new').style.display=tab==='new'?'block':'none';
+  document.getElementById('panel-history').style.display=tab==='history'?'block':'none';
+  const btnNew=document.getElementById('tab-new');
+  const btnHist=document.getElementById('tab-history');
+  if(tab==='new'){
+    btnNew.style.background='var(--green)';btnNew.style.color='white';btnNew.style.borderColor='var(--green)';
+    btnHist.style.background='white';btnHist.style.color='var(--text2)';btnHist.style.borderColor='rgba(0,0,0,.15)';
+  } else {
+    btnHist.style.background='var(--green)';btnHist.style.color='white';btnHist.style.borderColor='var(--green)';
+    btnNew.style.background='white';btnNew.style.color='var(--text2)';btnNew.style.borderColor='rgba(0,0,0,.15)';
+    loadHistory();
+  }
+}
+
+// ── LOAD RESIDENT ──
+async function loadResidentData(){
+  const resId=document.getElementById('res-sel').value;
+  if(!resId){document.getElementById('res-info').style.display='none';return;}
+  const r=allResidents.find(x=>x.id===resId);
+  if(!r)return;
+  currentResident=r;
+  const age=r.date_of_birth?Math.floor((new Date()-new Date(r.date_of_birth))/31557600000):null;
+  const covMap={'30baht':'สิทธิ์ 30 บาท (บัตรทอง)','sso':'ประกันสังคม','civil':'ข้าราชการเบิกตรง','other':'ประกันอื่นๆ','none':'ชำระเอง'};
+  document.getElementById('d-name').textContent=r.full_name||'—';
+  document.getElementById('d-age').textContent=age?age+' ปี':'—';
+  document.getElementById('d-nid').textContent=r.national_id||'—';
+  document.getElementById('d-addr').textContent=r.address||'—';
+  document.getElementById('d-coverage').textContent=covMap[r.coverage]||'ไม่ระบุ';
+  document.getElementById('d-contact').textContent=r.emergency_contact_phone||'—';
+  document.getElementById('d-conditions').textContent=r.medical_conditions||'—';
+  document.getElementById('res-info').style.display='block';
+  loadDrugs(resId);
+  loadLastVitals(resId);
+}
+
+async function loadDrugs(resId){
+  const{data}=await sb.from('medications').select('drug_name,dosage,dose_per_admin,unit_type,frequency_value,frequency_type,meal_relation,meal_timing_minutes,specific_times').eq('resident_id',resId).eq('is_active',true).order('drug_name');
+  const list=data||[];
+  if(!list.length){document.getElementById('drug-list').innerHTML='<div style="font-size:13px;color:#888;text-align:center;padding:12px">ไม่มีรายการยา</div>';return;}
+  document.getElementById('drug-list').innerHTML=list.map(m=>{
+    const mealMap={before:'ก่อนอาหาร',after:'หลังอาหาร',with:'พร้อมอาหาร'};
+    const times=m.specific_times?JSON.parse(typeof m.specific_times==='string'&&m.specific_times.startsWith('[')?m.specific_times:'[]'):[];
+    let freqText='';
+    if(m.frequency_type==='meal_based'){
+      const mealSlots=['เช้า','กลางวัน','เย็น','ก่อนนอน'];
+      const usedSlots=mealSlots.slice(0,m.frequency_value||1).join(', ');
+      freqText=`${mealMap[m.meal_relation]||''}${m.meal_timing_minutes?' '+m.meal_timing_minutes+' นาที':''} (${usedSlots})`;
+    } else if(m.frequency_type==='every_n_hours'){
+      freqText=`ทุก ${m.frequency_value} ชั่วโมง${times.length?' ('+times.join(', ')+')':''}`;
+    } else {
+      freqText=times.length?'เวลา '+times.join(', '):`${m.frequency_value||1} ครั้ง/วัน`;
+    }
+    const dose=m.dose_per_admin?`${m.dose_per_admin} ${m.unit_type||'เม็ด'}`:m.unit_type||'';
+    return`<div class="drug-item">
+      <div>
+        <span style="font-weight:500">${m.drug_name}</span>
+        <span style="color:#666;margin-left:4px">${m.dosage||''}</span>
+        ${dose?`<span style="color:#666;margin-left:4px">ครั้งละ ${dose}</span>`:''}
+      </div>
+      <div style="font-size:11px;color:#888;margin-top:2px">${freqText}</div>
+    </div>`;
+  }).join('');
+}
+
+async function loadLastVitals(resId){
+  const{data}=await sb.from('chart_records').select('*').eq('resident_id',resId).order('record_date',{ascending:false}).order('created_at',{ascending:false}).limit(1);
+  const c=data?.[0];
+  lastVitalData=c||null;
+  if(!c){document.getElementById('vital-info').innerHTML='<div style="font-size:13px;color:#888;text-align:center;padding:12px">ยังไม่มีบันทึกสัญญาณชีพ</div>';return;}
+  const d=new Date(c.record_date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+  document.getElementById('vital-info').innerHTML=`
+    <div style="font-size:12px;color:#888;margin-bottom:8px">บันทึกล่าสุด: ${d} ${c.shift||''}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      ${c.bp_systolic?`<div style="background:#f5f5f5;border-radius:8px;padding:8px;text-align:center"><div style="font-size:15px;font-weight:600">${c.bp_systolic}/${c.bp_diastolic}</div><div style="font-size:10px;color:#888">BP</div></div>`:''}
+      ${c.pulse?`<div style="background:#f5f5f5;border-radius:8px;padding:8px;text-align:center"><div style="font-size:15px;font-weight:600">${c.pulse}</div><div style="font-size:10px;color:#888">Pulse</div></div>`:''}
+      ${c.temperature?`<div style="background:#f5f5f5;border-radius:8px;padding:8px;text-align:center"><div style="font-size:15px;font-weight:600">${c.temperature}</div><div style="font-size:10px;color:#888">Temp °C</div></div>`:''}
+      ${c.spo2?`<div style="background:#f5f5f5;border-radius:8px;padding:8px;text-align:center"><div style="font-size:15px;font-weight:600">${c.spo2}%</div><div style="font-size:10px;color:#888">SpO2</div></div>`:''}
+      ${c.respiratory_rate?`<div style="background:#f5f5f5;border-radius:8px;padding:8px;text-align:center"><div style="font-size:15px;font-weight:600">${c.respiratory_rate}</div><div style="font-size:10px;color:#888">RR</div></div>`:''}
+      ${c.weight?`<div style="background:#f5f5f5;border-radius:8px;padding:8px;text-align:center"><div style="font-size:15px;font-weight:600">${c.weight}</div><div style="font-size:10px;color:#888">น้ำหนัก กก.</div></div>`:''}
+    </div>
+    ${c.overall_condition?`<div style="margin-top:8px;font-size:13px">อาการโดยรวม: <strong>${c.overall_condition}</strong></div>`:''}
+    ${c.notes?`<div style="margin-top:4px;font-size:12px;color:#555">${c.notes}</div>`:''}
+  `;
+}
+
+// ── SAVE & PRINT ──
+async function saveAndPrint(){
+  if(!currentResident){showToast('กรุณาเลือกผู้สูงอายุก่อน');return;}
+  const complaint=document.getElementById('chief-complaint').value.trim();
+  if(!complaint){showToast('กรุณากรอกประวัติการเจ็บป่วยปัจจุบัน');return;}
+  const btn=document.querySelector('button.bgreen');
+  btn.textContent='กำลังบันทึก...';
+  // Save to DB
+  const payload={
+    resident_id:currentResident.id,
+    refer_date:document.getElementById('refer-date').value,
+    refer_time:document.getElementById('refer-time').value||null,
+    refer_to:document.getElementById('refer-to').value.trim()||null,
+    chief_complaint:complaint,
+    nursing_done:document.getElementById('nursing-done').value.trim()||null,
+    sender_name:document.getElementById('sender-name').value.trim()||null,
+    sender_position:document.getElementById('sender-pos').value.trim()||null,
+    status:'referred',
+    bp_systolic:lastVitalData?.bp_systolic||null,
+    bp_diastolic:lastVitalData?.bp_diastolic||null,
+    pulse:lastVitalData?.pulse||null,
+    temperature:lastVitalData?.temperature||null,
+    spo2:lastVitalData?.spo2||null,
+  };
+  const{error}=await sb.from('referral_records').insert(payload);
+  if(error){showToast('บันทึกไม่สำเร็จ: '+error.message);btn.textContent='บันทึก & พิมพ์ PDF';return;}
+  // Update resident status to 'referred'
+  await sb.from('residents').update({status:'referred'}).eq('id',currentResident.id);
+  btn.textContent='บันทึก & พิมพ์ PDF';
+  showToast('บันทึกสำเร็จ ✓');
+  // Show print button prominently (mobile blocks auto window.print)
+  // Redirect to PDF generator with referral ID
+  const {data:newRef} = await sb.from('referral_records')
+    .select('id').eq('resident_id',currentResident.id)
+    .eq('status','referred').order('created_at',{ascending:false}).limit(1).single();
+  if(newRef?.id){
+    document.getElementById('print-ready-banner').style.display='block';
+    document.getElementById('print-ready-banner').scrollIntoView({behavior:'smooth'});
+    document.getElementById('pdf-link').href='pdf-generator.html?id='+newRef.id;
+  } else {
+    document.getElementById('print-ready-banner').style.display='block';
+    document.getElementById('print-ready-banner').scrollIntoView({behavior:'smooth'});
+  }
+}
+
+// ── HISTORY ──
+async function loadHistory(){
+  const resId=document.getElementById('hist-res-sel').value;
+  document.getElementById('history-list').innerHTML='<div class="loader"><div class="spinner"></div><span style="font-size:13px">กำลังโหลด...</span></div>';
+  let query=sb.from('referral_records').select('*,residents(full_name,room_no)').order('refer_date',{ascending:false}).order('created_at',{ascending:false});
+  if(resId)query=query.eq('resident_id',resId);
+  const{data}=await query.limit(50);
+  const list=data||[];
+  if(!list.length){document.getElementById('history-list').innerHTML='<div style="text-align:center;padding:32px;color:#888;font-size:14px">ยังไม่มีประวัติการส่งตัว</div>';return;}
+  const statusMap={referred:{lbl:'ส่งรักษาต่อ',color:'#E65100',bg:'#FFF3E0'},returned:{lbl:'รับกลับแล้ว',color:'#2E7D32',bg:'#E8F5E9'}};
+  document.getElementById('history-list').innerHTML=list.map(r=>{
+    const s=statusMap[r.status]||statusMap.referred;
+    const d=new Date(r.refer_date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+    const retD=r.return_date?new Date(r.return_date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):null;
+    return`<div style="background:white;border-radius:12px;padding:14px 16px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.08)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div>
+          <div style="font-size:14px;font-weight:600">${r.residents?.full_name||'—'} <span style="font-size:12px;color:#888">ห้อง ${r.residents?.room_no||'-'}</span></div>
+          <div style="font-size:12px;color:#888;margin-top:2px">ส่งตัว: ${d} ${r.refer_time?.substring(0,5)||''} → ${r.refer_to||'ไม่ระบุ'}</div>
+        </div>
+        <span style="font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;background:${s.bg};color:${s.color};flex-shrink:0">${s.lbl}</span>
+      </div>
+      ${r.chief_complaint?`<div style="font-size:12px;color:#555;margin-bottom:6px;line-height:1.5"><strong>อาการ:</strong> ${r.chief_complaint.substring(0,100)}${r.chief_complaint.length>100?'...':''}</div>`:''}
+      ${r.status==='returned'&&retD?`<div style="font-size:12px;color:#2E7D32;margin-bottom:4px">✓ รับกลับ: ${retD}${r.return_note?' — '+r.return_note.substring(0,60):''}</div>`:''}
+      ${r.status==='referred'?`
+      <button onclick="showReturnModal('${r.id}')" style="margin-top:6px;background:var(--green-l);color:var(--green-d);border:1px solid var(--green);border-radius:8px;padding:6px 14px;font-size:12px;font-weight:500;cursor:pointer;font-family:var(--font)">
+        ✓ บันทึกรับกลับจาก รพ.
+      </button>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ── RETURN MODAL ──
+let currentReturnId=null;
+function showReturnModal(id){
+  currentReturnId=id;
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('return-date').value=today;
+  document.getElementById('return-note').value='';
+  document.getElementById('return-modal').style.display='flex';
+}
+function closeReturnModal(){
+  document.getElementById('return-modal').style.display='none';
+  currentReturnId=null;
+}
+async function saveReturn(){
+  if(!currentReturnId){return;}
+  const returnDate=document.getElementById('return-date').value;
+  const returnNote=document.getElementById('return-note').value.trim();
+  if(!returnDate){showToast('กรุณาระบุวันที่รับกลับ');return;}
+  const btn=document.getElementById('return-save-btn');
+  btn.textContent='กำลังบันทึก...';
+  const{data:rec,error}=await sb.from('referral_records').update({
+    status:'returned',return_date:returnDate,return_note:returnNote||null,updated_at:new Date().toISOString()
+  }).eq('id',currentReturnId).select('resident_id').single();
+  if(error){showToast('เกิดข้อผิดพลาด');btn.textContent='บันทึกรับกลับ';return;}
+  // Update resident status back to active
+  if(rec?.resident_id){
+    await sb.from('residents').update({status:'active'}).eq('id',rec.resident_id);
+  }
+  btn.textContent='บันทึกรับกลับ';
+  closeReturnModal();
+  showToast('บันทึกรับกลับสำเร็จ ✓ สถานะผู้สูงอายุเปลี่ยนเป็น "อยู่ในศูนย์" แล้ว');
+  loadHistory();
+}
+
+// ── BEFORE PRINT ──
+window.onbeforeprint=()=>{
+  if(!currentResident)return;
+  const r=currentResident;
+  const age=r.date_of_birth?Math.floor((new Date()-new Date(r.date_of_birth))/31557600000):'';
+  const covMap={'30baht':'สิทธิ์ 30 บาท (บัตรทอง)','sso':'ประกันสังคม','civil':'ข้าราชการเบิกตรง','other':'ประกันอื่นๆ','none':'ชำระเอง'};
+  const now=new Date();
+  document.getElementById('pf-date').textContent=now.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('pf-name').textContent=r.full_name||'';
+  document.getElementById('pf-age').textContent=age||'';
+  document.getElementById('pf-nid').textContent=r.national_id||'';
+  document.getElementById('pf-addr').textContent=r.address||'';
+  document.getElementById('pf-coverage').textContent=covMap[r.coverage]||'';
+  document.getElementById('pf-contact').textContent=r.emergency_contact_phone||'';
+  document.getElementById('pf-conditions').textContent=r.medical_conditions||'';
+  document.getElementById('pf-complaint').textContent=document.getElementById('chief-complaint').value||'';
+  document.getElementById('pf-nursing').textContent=document.getElementById('nursing-done').value||'';
+  const drugItems=document.querySelectorAll('#drug-list .drug-item');
+  const drugTexts=[...drugItems].map(el=>{
+    const name=el.querySelector('div:first-child span:first-child')?.textContent?.trim()||'';
+    const dosage=el.querySelector('div:first-child span:nth-child(2)')?.textContent?.trim()||'';
+    const dose=el.querySelector('div:first-child span:nth-child(3)')?.textContent?.trim()||'';
+    const freq=el.querySelector('div:nth-child(2)')?.textContent?.trim()||'';
+    return [name,dosage,dose,freq].filter(Boolean).join(' ');
+  }).filter(Boolean);
+  document.getElementById('pf-drugs').textContent=drugTexts.join(' / ');
+  const senderName=document.getElementById('sender-name').value||'';
+  document.getElementById('pf-sender-name2').textContent=senderName||'...........................';
+  document.getElementById('pf-sender-pos').textContent=document.getElementById('sender-pos').value||'';
+  const d=now.getDate();
+  const m=now.toLocaleDateString('th-TH',{month:'long'});
+  const y=(now.getFullYear()+543).toString();
+  document.getElementById('pf-sign-date').textContent=d;
+  document.getElementById('pf-sign-month').textContent=m;
+  document.getElementById('pf-sign-year').textContent=y;
+};
+
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+</script>
+
+<!-- Return Modal -->
+<div id="return-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;align-items:flex-end;justify-content:center;max-width:680px;margin:0 auto;left:50%;transform:translateX(-50%)">
+  <div style="background:white;border-radius:20px 20px 0 0;padding:20px;width:100%;animation:slideUp .2s ease">
+    <div style="width:36px;height:4px;background:rgba(0,0,0,.15);border-radius:2px;margin:0 auto 14px"></div>
+    <div style="font-size:16px;font-weight:600;margin-bottom:4px">บันทึกรับกลับจาก รพ.</div>
+    <div style="font-size:13px;color:#666;margin-bottom:14px">สถานะจะเปลี่ยนเป็น "รับกลับแล้ว" และ "อยู่ในศูนย์"</div>
+    <div style="margin-bottom:12px">
+      <label style="font-size:12px;font-weight:500;color:#4A6050;display:block;margin-bottom:4px">วันที่รับกลับ</label>
+      <input type="date" class="input" id="return-date">
+    </div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:12px;font-weight:500;color:#4A6050;display:block;margin-bottom:4px">บันทึกการรักษา / การวินิจฉัยจาก รพ.</label>
+      <textarea class="input" id="return-note" rows="3" style="resize:none" placeholder="เช่น แพทย์วินิจฉัย... ได้รับยาเพิ่ม... นัดติดตามอาการวันที่..."></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button onclick="closeReturnModal()" style="padding:11px;border-radius:8px;border:1px solid rgba(0,0,0,.15);background:white;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--font)">ยกเลิก</button>
+      <button id="return-save-btn" onclick="saveReturn()" style="padding:11px;border-radius:8px;border:none;background:var(--green);color:white;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--font)">บันทึกรับกลับ</button>
+    </div>
+    <div style="height:16px"></div>
+  </div>
+</div>
+</body>
+</html>

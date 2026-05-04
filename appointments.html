@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>นัดหมายแพทย์ — Home of Love</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#F0F7F0;--surface:#FFF;--surface2:#EAF3EA;
+  --border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.14);
+  --text:#1A2E1A;--text2:#4A6050;--text3:#8AA890;
+  --green:#2E7D32;--green-l:#E8F5E9;--green-d:#1B5E20;
+  --red:#D93025;--red-l:#FDECEA;
+  --amber:#E08B00;--amber-l:#FEF3DC;
+  --blue:#1B6EBF;--blue-l:#E8F1FB;
+  --purple:#6A1B9A;--purple-l:#F3E5F5;
+  --r:14px;--rs:8px;
+  --font:'IBM Plex Sans Thai',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+.app{max-width:480px;margin:0 auto;min-height:100vh}
+.page{display:none;min-height:100vh;padding-bottom:20px}
+.page.active{display:block}
+.topbar{background:var(--surface);padding:14px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:10px}
+.topbar-title{font-size:16px;font-weight:600;flex:1}
+.topbar-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.back-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--border2);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;text-decoration:none;color:var(--text)}
+.card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:14px 16px;margin:0 16px 10px}
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px}
+.bg{background:var(--green-l);color:var(--green-d)}
+.br{background:var(--red-l);color:#9B1C15}
+.ba{background:var(--amber-l);color:#8A5700}
+.bb{background:var(--blue-l);color:var(--blue)}
+.bp{background:var(--purple-l);color:var(--purple)}
+.bgr{background:var(--surface2);color:var(--text2)}
+.sec-title{font-size:12px;font-weight:600;color:var(--green-d);letter-spacing:.06em;text-transform:uppercase;background:var(--green-l);padding:8px 16px;margin:14px -16px 12px}
+.fgroup{margin-bottom:13px}
+.lbl{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:4px;display:block}
+.lbl.req::after{content:' *';color:var(--red)}
+.input{width:100%;border:1px solid var(--border2);border-radius:var(--rs);padding:10px 12px;font-size:14px;color:var(--text);background:var(--surface);font-family:var(--font);outline:none;transition:border-color .15s;-webkit-appearance:none}
+.input:focus{border-color:var(--green)}
+textarea.input{resize:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rgroup{display:flex;gap:7px;flex-wrap:wrap}
+.rbtn{flex:1;min-width:60px;border:1px solid var(--border2);border-radius:var(--rs);padding:9px 6px;text-align:center;font-size:13px;cursor:pointer;font-family:var(--font);color:var(--text2);background:var(--surface);transition:all .15s}
+.rbtn.sel{border-color:var(--green);background:var(--green-l);color:var(--green-d);font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:var(--rs);font-size:14px;font-weight:500;border:1px solid var(--border2);background:var(--surface);color:var(--text);cursor:pointer;font-family:var(--font);transition:all .15s;width:100%}
+.btn:active{transform:scale(.97)}
+.bgreen{background:var(--green);border-color:var(--green);color:white}
+.bol{border-color:var(--green);color:var(--green);background:var(--green-l)}
+.bred{background:var(--red-l);border-color:#F5C4C1;color:#9B1C15}
+.bamb{background:var(--amber-l);border-color:#F5DFA0;color:#8A5700}
+.bblue{background:var(--blue-l);border-color:#B5D4F4;color:var(--blue)}
+.fab{position:fixed;bottom:24px;right:calc(50% - min(480px,100vw)/2 + 16px);width:52px;height:52px;border-radius:50%;background:var(--green);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(46,125,50,.35);z-index:50}
+.fab:active{transform:scale(.92)}
+.loader{display:flex;align-items:center;justify-content:center;padding:48px;flex-direction:column;gap:10px;color:var(--text3);font-size:14px}
+.spinner{width:26px;height:26px;border:2.5px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:48px 24px;color:var(--text3)}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1A2E1A;color:white;padding:10px 18px;border-radius:20px;font-size:13px;z-index:999;opacity:0;transition:opacity .2s;pointer-events:none;max-width:320px;text-align:center}
+.toast.show{opacity:1}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;align-items:flex-end;justify-content:center;max-width:480px;left:50%;transform:translateX(-50%)}
+.modal-overlay.open{display:flex}
+.modal-sheet{background:var(--surface);border-radius:20px 20px 0 0;padding:20px;width:100%;max-height:90vh;overflow-y:auto;animation:slideUp .22s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 14px}
+.appt-card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);margin:0 16px 10px;overflow:hidden;cursor:pointer;transition:border-color .15s}
+.appt-card:active{border-color:var(--green)}
+.appt-card.urgent{border-left:4px solid var(--red)}
+.appt-card.soon{border-left:4px solid var(--amber)}
+.appt-card.normal{border-left:4px solid var(--green)}
+.appt-card.done{border-left:4px solid var(--text3);opacity:.7}
+.date-box{background:var(--green-l);padding:12px 10px;text-align:center;min-width:56px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.date-day{font-size:22px;font-weight:700;color:var(--green-d);line-height:1}
+.date-month{font-size:10px;color:var(--green);font-weight:500;margin-top:2px}
+.date-box.urgent{background:var(--red-l)}
+.date-box.urgent .date-day{color:var(--red)}
+.date-box.urgent .date-month{color:var(--red)}
+.date-box.soon{background:var(--amber-l)}
+.date-box.soon .date-day{color:var(--amber)}
+.date-box.soon .date-month{color:var(--amber)}
+.prep-tag{display:inline-flex;align-items:center;gap:4px;background:#FFF3E0;color:#E65100;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:500;margin:2px}
+.img-upload-box{border:2px dashed var(--border2);border-radius:var(--rs);padding:20px;text-align:center;cursor:pointer;transition:border-color .15s;background:var(--surface2)}
+.img-upload-box:hover{border-color:var(--green)}
+.img-preview{width:100%;border-radius:var(--rs);max-height:200px;object-fit:contain;display:none}
+.filter-row{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.fchip{flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:12px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap}
+.fchip.active{background:var(--green-l);border-color:var(--green);color:var(--green-d);font-weight:500}
+hr{border:none;border-top:1px solid var(--border);margin:10px 0}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- LIST PAGE -->
+<div id="page-list" class="page active">
+  <div class="topbar">
+    <a href="index.html" class="back-btn">
+      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg>
+    </a>
+    <div style="flex:1">
+      <div class="topbar-title">นัดหมายแพทย์</div>
+      <div class="topbar-sub" id="list-res-name">เลือกผู้สูงอายุ</div>
+    </div>
+  </div>
+
+  <div style="padding:12px 16px 0">
+    <select class="input" id="list-res-sel" onchange="onResChange()" style="font-size:14px">
+      <option value="">เลือกผู้สูงอายุ...</option>
+    </select>
+  </div>
+
+  <div class="filter-row" id="filter-row" style="display:none">
+    <div class="fchip active" onclick="setFilter('upcoming',this)">📅 ที่จะมาถึง</div>
+    <div class="fchip" onclick="setFilter('all',this)">ทั้งหมด</div>
+    <div class="fchip" onclick="setFilter('completed',this)">✓ พบแพทย์แล้ว</div>
+    <div class="fchip" onclick="setFilter('telemedicine',this)">💻 Telemedicine</div>
+  </div>
+
+  <div id="appt-list"><div class="empty"><div style="font-size:40px;margin-bottom:10px">🏥</div><p>เลือกผู้สูงอายุเพื่อดูนัดหมาย</p></div></div>
+
+  <button class="fab" id="add-fab" style="display:none" onclick="showPage('form')">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+</div>
+
+<!-- FORM PAGE -->
+<div id="page-form" class="page">
+  <div class="topbar">
+    <div class="back-btn" onclick="showPage('list')">
+      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg>
+    </div>
+    <div class="topbar-title" id="form-title">เพิ่มนัดหมาย</div>
+  </div>
+
+  <div style="padding:16px;padding-bottom:100px">
+    <div class="sec-title">ข้อมูลการนัด</div>
+
+    <div class="g2">
+      <div class="fgroup"><label class="lbl req">วันที่นัด</label><input type="date" class="input" id="f-date"></div>
+      <div class="fgroup"><label class="lbl req">เวลานัด</label><input type="time" class="input" id="f-time"></div>
+    </div>
+
+    <div class="fgroup"><label class="lbl req">โรงพยาบาล</label>
+      <input type="text" class="input" id="f-hospital" placeholder="เช่น รพ.ลำปาง">
+    </div>
+    <div class="fgroup"><label class="lbl">คลินิก/แผนก</label>
+      <input type="text" class="input" id="f-clinic" placeholder="เช่น คลินิกโรคหัวใจ, Tele-Surg">
+    </div>
+    <div class="fgroup"><label class="lbl">ชื่อแพทย์/นักกายภาพ</label>
+      <input type="text" class="input" id="f-doctor" placeholder="เช่น นพ.สมชาย ใจดี">
+    </div>
+    <div class="fgroup"><label class="lbl req">วัตถุประสงค์ / เหตุผลที่นัด</label>
+      <textarea class="input" id="f-purpose" rows="2" placeholder="เช่น ติดตามอาการเบาหวาน, ตรวจ EKG ประจำปี"></textarea>
+    </div>
+
+    <div class="sec-title">ประเภทการนัด</div>
+
+    <div class="fgroup"><label class="lbl req">รูปแบบการพบแพทย์</label>
+      <div class="rgroup" id="appt-type-g">
+        <div class="rbtn sel" onclick="selR('appt-type-g',this);showTypeOpts()">
+          🏥 ไปพบที่ รพ.
+        </div>
+        <div class="rbtn" onclick="selR('appt-type-g',this);showTypeOpts()">
+          💻 Telemedicine
+        </div>
+      </div>
+    </div>
+
+    <div id="tele-opts" style="display:none;background:var(--blue-l);border-radius:var(--rs);padding:12px;margin-bottom:12px">
+      <div class="fgroup" style="margin-bottom:8px"><label class="lbl">ช่องทาง Telemedicine</label>
+        <input type="text" class="input" id="f-tele-channel" placeholder="เช่น Zoom, Line, เบอร์โทร">
+      </div>
+      <div class="fgroup" style="margin-bottom:0"><label class="lbl">ID / Link / เบอร์</label>
+        <input type="text" class="input" id="f-tele-id" placeholder="เช่น Zoom ID: 787 971 6588">
+      </div>
+    </div>
+
+    <div class="fgroup"><label class="lbl req">ผู้เข้าพบแพทย์</label>
+      <div class="rgroup" id="attendance-g">
+        <div class="rbtn sel" onclick="selR('attendance-g',this)">นำผู้ป่วยไปด้วย</div>
+        <div class="rbtn" onclick="selR('attendance-g',this)">ผู้ดูแลไปแทน</div>
+      </div>
+    </div>
+
+    <div class="sec-title">การเตรียมตัว</div>
+
+    <div class="fgroup">
+      <label class="lbl">ต้องเตรียมก่อนพบแพทย์</label>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+          <input type="checkbox" id="f-blood-test" style="width:16px;height:16px;accent-color:var(--green)">
+          🩸 เจาะเลือด / ตรวจเลือด (งดน้ำงดอาหาร)
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+          <input type="checkbox" id="f-specimen" style="width:16px;height:16px;accent-color:var(--green)">
+          🧪 เก็บสิ่งส่งตรวจ (ปัสสาวะ/อุจจาระ/เสมหะ)
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+          <input type="checkbox" id="f-fasting" style="width:16px;height:16px;accent-color:var(--amber)">
+          🚫 ต้องงดน้ำงดอาหารก่อนตรวจ
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+          <input type="checkbox" id="f-bring-med" style="width:16px;height:16px;accent-color:var(--green)">
+          💊 นำยาที่ใช้อยู่ไปด้วย
+        </label>
+      </div>
+    </div>
+
+    <div class="fgroup">
+      <label class="lbl">คำแนะนำการเตรียมตัวเพิ่มเติม</label>
+      <textarea class="input" id="f-prep-note" rows="3" placeholder="เช่น งดยาต้านเกล็ดเลือด 3 วันก่อนตรวจ, นำสมุดประจำตัวผู้ป่วยไปด้วย"></textarea>
+    </div>
+
+    <div class="sec-title">รูปใบนัด</div>
+
+    <div class="fgroup">
+      <div class="img-upload-box" id="upload-box" onclick="document.getElementById('img-input').click()">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5" stroke-linecap="round" style="margin-bottom:8px"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:4px">กดเพื่ออัปโหลดรูปใบนัด</div>
+        <div style="font-size:11px;color:var(--text3)">รองรับ JPG, PNG</div>
+      </div>
+      <input type="file" id="img-input" accept="image/*" capture="environment" style="display:none" onchange="previewImage(this)">
+      <img id="img-preview" class="img-preview" alt="ตัวอย่างใบนัด">
+      <button id="img-remove-btn" style="display:none;margin-top:8px" class="btn bred" onclick="removeImage()">ลบรูป</button>
+    </div>
+
+    <div class="sec-title">การแจ้งเตือน</div>
+
+    <div class="fgroup">
+      <label class="lbl">แจ้งเตือนล่วงหน้า</label>
+      <div class="rgroup" id="reminder-g">
+        <div class="rbtn sel" onclick="selR('reminder-g',this)">3 วัน</div>
+        <div class="rbtn" onclick="selR('reminder-g',this)">1 วัน</div>
+        <div class="rbtn" onclick="selR('reminder-g',this)">ไม่แจ้งเตือน</div>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:4px">จะแสดงในหน้าแจ้งเตือนของแอปค่ะ</div>
+    </div>
+
+    <div class="fgroup">
+      <label class="lbl">หมายเหตุเพิ่มเติม</label>
+      <textarea class="input" id="f-notes" rows="2" placeholder=""></textarea>
+    </div>
+
+    <div style="height:12px"></div>
+    <button class="btn bgreen" id="save-btn" onclick="saveAppt()" style="margin-bottom:8px">บันทึกนัดหมาย</button>
+    <button class="btn" onclick="showPage('list')" style="color:var(--text2)">ยกเลิก</button>
+    <div id="del-section" style="display:none;margin-top:14px">
+      <button class="btn bred" onclick="confirmDel()">ลบนัดหมายนี้</button>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- DETAIL PAGE -->
+<div id="page-detail" class="page">
+  <div class="topbar">
+    <div class="back-btn" onclick="showPage('list')">
+      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg>
+    </div>
+    <div class="topbar-title">รายละเอียดนัดหมาย</div>
+    <button class="btn bol" onclick="editCurrentAppt()" style="width:auto;padding:6px 12px;font-size:12px">แก้ไข</button>
+  </div>
+  <div id="detail-body" style="padding:16px;padding-bottom:100px"></div>
+</div>
+
+<!-- RESULT MODAL -->
+<div class="modal-overlay" id="modal-result">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div style="font-size:16px;font-weight:600;margin-bottom:4px">บันทึกผลการพบแพทย์</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:14px" id="result-appt-info"></div>
+
+    <div class="fgroup">
+      <label class="lbl">บันทึกผลการพบแพทย์ / การวินิจฉัย</label>
+      <textarea class="input" id="r-note" rows="3" placeholder="เช่น แพทย์ปรับยา Metformin เพิ่มเป็น 1000mg, นัดตรวจเลือดซ้ำ 3 เดือน"></textarea>
+    </div>
+
+    <div style="background:var(--green-l);border-radius:var(--rs);padding:12px;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:500;color:var(--green-d);margin-bottom:8px">📅 นัดครั้งถัดไป</div>
+      <div class="g2">
+        <div class="fgroup" style="margin-bottom:0"><label class="lbl">วันที่นัดต่อไป</label><input type="date" class="input" id="r-next-date"></div>
+        <div class="fgroup" style="margin-bottom:0"><label class="lbl">เวลา</label><input type="time" class="input" id="r-next-time"></div>
+      </div>
+      <div class="fgroup" style="margin-top:8px;margin-bottom:0"><label class="lbl">หมายเหตุนัดต่อไป</label>
+        <input type="text" class="input" id="r-next-note" placeholder="เช่น นัดตรวจ EKG">
+      </div>
+    </div>
+
+    <div style="font-size:13px;font-weight:500;margin-bottom:8px">💊 ได้รับยาจาก รพ. หรือไม่?</div>
+    <div class="rgroup" id="got-med-g" style="margin-bottom:14px">
+      <div class="rbtn sel" onclick="selR('got-med-g',this)">ไม่มียาใหม่</div>
+      <div class="rbtn" onclick="selR('got-med-g',this)">มียาใหม่/เปลี่ยนยา</div>
+    </div>
+    <div id="med-reminder" style="display:none;background:var(--amber-l);border-radius:var(--rs);padding:10px;margin-bottom:12px;font-size:12px;color:#8A5700">
+      ⚠ อย่าลืมไปลงรับยาในหน้า <strong>คลังยา</strong> หลังบันทึกนัดนะคะ
+    </div>
+
+    <button class="btn bgreen" id="result-save-btn" onclick="saveResult()" style="margin-bottom:8px">บันทึกผลการพบแพทย์</button>
+    <button class="btn" onclick="closeModal('modal-result')" style="color:var(--text2)">ยกเลิก</button>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div style="font-size:16px;font-weight:600;margin-bottom:8px">ลบนัดหมาย</div>
+    <div style="font-size:14px;color:var(--text2);margin-bottom:18px;line-height:1.6" id="confirm-msg">ต้องการลบนัดหมายนี้หรือไม่?</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button class="btn" onclick="closeModal('modal-confirm')">ยกเลิก</button>
+      <button class="btn bred" id="confirm-ok" onclick="">ยืนยันลบ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+</div><!-- end app -->
+
+<script>
+const SUPABASE_URL='https://vvzpxxghxtpfmgbixemr.supabase.co';
+const SUPABASE_KEY='sb_publishable_EkjpJMPtiOW1DUAAvVKWkw_duf2n0xo';
+const FACILITY_ID='0520718c-f7f6-442c-89fb-b1598f209e7d';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let allResidents=[], currentResId=null, currentAppts=[], editingId=null, currentDetailId=null;
+let selectedImageFile=null, currentImageUrl=null;
+let currentFilter='upcoming';
+
+// ─── INIT ───
+window.onload=async()=>{
+  const{data}=await sb.from('residents').select('id,full_name,room_no,status')
+    .eq('facility_id',FACILITY_ID).eq('status','active').order('full_name');
+  allResidents=data||[];
+  const sel=document.getElementById('list-res-sel');
+  allResidents.forEach(r=>{
+    const o=document.createElement('option');
+    o.value=r.id;o.textContent=r.full_name+' (ห้อง '+(r.room_no||'-')+')';
+    sel.appendChild(o);
+  });
+  // Check URL param
+  const params=new URLSearchParams(window.location.search);
+  const resId=params.get('res');
+  if(resId){
+    sel.value=resId;
+    onResChange();
+  }
+};
+
+// ─── NAVIGATION ───
+function showPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ─── RESIDENT CHANGE ───
+function onResChange(){
+  currentResId=document.getElementById('list-res-sel').value;
+  const r=allResidents.find(x=>x.id===currentResId);
+  document.getElementById('list-res-name').textContent=r?.full_name||'เลือกผู้สูงอายุ';
+  document.getElementById('add-fab').style.display=currentResId?'flex':'none';
+  document.getElementById('filter-row').style.display=currentResId?'flex':'none';
+  if(currentResId)loadAppts();
+  else document.getElementById('appt-list').innerHTML='<div class="empty"><div style="font-size:40px;margin-bottom:10px">🏥</div><p>เลือกผู้สูงอายุเพื่อดูนัดหมาย</p></div>';
+}
+
+function setFilter(f,el){
+  currentFilter=f;
+  document.querySelectorAll('.fchip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderAppts();
+}
+
+// ─── LOAD & RENDER ───
+async function loadAppts(){
+  document.getElementById('appt-list').innerHTML='<div class="loader"><div class="spinner"></div></div>';
+  const{data,error}=await sb.from('hospital_appointments')
+    .select('*').eq('resident_id',currentResId)
+    .order('appt_date',{ascending:true});
+  if(error){showToast('โหลดข้อมูลไม่สำเร็จ');return;}
+  currentAppts=data||[];
+  renderAppts();
+}
+
+function renderAppts(){
+  const today=new Date().toISOString().split('T')[0];
+  let list=[...currentAppts];
+
+  if(currentFilter==='upcoming')list=list.filter(a=>a.appt_date>=today&&a.status!=='cancelled');
+  else if(currentFilter==='completed')list=list.filter(a=>a.status==='completed');
+  else if(currentFilter==='telemedicine')list=list.filter(a=>a.appt_type==='telemedicine');
+
+  if(!list.length){
+    document.getElementById('appt-list').innerHTML=`<div class="empty"><div style="font-size:40px;margin-bottom:10px">📅</div><p>${currentFilter==='upcoming'?'ไม่มีนัดหมายที่จะมาถึง<br><small>กด + เพื่อเพิ่มนัดหมาย</small>':'ไม่มีข้อมูล'}</p></div>`;
+    return;
+  }
+
+  document.getElementById('appt-list').innerHTML='<div style="height:8px"></div>'+list.map(a=>{
+    const d=new Date(a.appt_date+'T00:00:00');
+    const today2=new Date();today2.setHours(0,0,0,0);
+    const diffDays=Math.round((d-today2)/(1000*60*60*24));
+    const day=d.getDate();
+    const month=d.toLocaleDateString('th-TH',{month:'short'});
+    const weekday=d.toLocaleDateString('th-TH',{weekday:'short'});
+
+    let urgencyClass='normal', boxClass='';
+    if(a.status==='completed'){urgencyClass='done';boxClass='';}
+    else if(diffDays<0){urgencyClass='done';boxClass='';}
+    else if(diffDays<=1){urgencyClass='urgent';boxClass='urgent';}
+    else if(diffDays<=3){urgencyClass='soon';boxClass='soon';}
+
+    const typeBadge=a.appt_type==='telemedicine'
+      ?'<span class="badge bb">💻 Telemedicine</span>'
+      :'<span class="badge bg">🏥 ไปพบที่ รพ.</span>';
+    const attBadge=a.attendance_type==='caregiver_only'
+      ?'<span class="badge ba">ผู้ดูแลไปแทน</span>':'';
+    const statusBadge=a.status==='completed'?'<span class="badge bgr">✓ พบแพทย์แล้ว</span>':
+      diffDays<0?'<span class="badge br">เลยกำหนด</span>':
+      diffDays===0?'<span class="badge br">วันนี้!</span>':
+      diffDays<=3?`<span class="badge ba">อีก ${diffDays} วัน</span>`:'';
+
+    const prepTags=(a.need_blood_test?'<span class="prep-tag">🩸 เจาะเลือด</span>':'')+
+      (a.need_specimen?'<span class="prep-tag">🧪 สิ่งส่งตรวจ</span>':'')+
+      (a.need_fasting?'<span class="prep-tag">🚫 งดอาหาร</span>':'');
+
+    return`<div class="appt-card ${urgencyClass}" onclick="showDetail('${a.id}')">
+      <div style="display:flex">
+        <div class="date-box ${boxClass}">
+          <div class="date-day">${day}</div>
+          <div class="date-month">${month}</div>
+          <div style="font-size:9px;color:inherit;opacity:.7;margin-top:1px">${weekday}</div>
+        </div>
+        <div style="padding:12px 14px;flex:1;min-width:0">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:5px">
+            ${typeBadge}${attBadge}${statusBadge}
+          </div>
+          <div style="font-size:14px;font-weight:600;margin-bottom:2px">${a.hospital_name||'—'} ${a.clinic_name?'· '+a.clinic_name:''}</div>
+          ${a.doctor_name?`<div style="font-size:12px;color:var(--text2)">แพทย์: ${a.doctor_name}</div>`:''}
+          <div style="font-size:12px;color:var(--text2)">${a.purpose||''}</div>
+          ${a.appt_time?`<div style="font-size:12px;color:var(--green-d);font-weight:500;margin-top:3px">⏰ ${a.appt_time.substring(0,5)} น.</div>`:''}
+          ${prepTags?`<div style="margin-top:5px">${prepTags}</div>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── SHOW DETAIL ───
+async function showDetail(id){
+  currentDetailId=id;
+  const a=currentAppts.find(x=>x.id===id);
+  if(!a)return;
+
+  const d=new Date(a.appt_date+'T00:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const covName=a.appt_type==='telemedicine'?'💻 Telemedicine':'🏥 ไปพบที่ รพ.';
+  const attName=a.attendance_type==='caregiver_only'?'ผู้ดูแลไปแทน':'นำผู้ป่วยไปด้วย';
+
+  let html=`
+    <div style="background:var(--green);border-radius:var(--r);padding:16px;color:white;margin-bottom:12px">
+      <div style="font-size:15px;font-weight:600">${d}</div>
+      ${a.appt_time?`<div style="font-size:20px;font-weight:700;margin-top:4px">${a.appt_time.substring(0,5)} น.</div>`:''}
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+        <span style="background:rgba(255,255,255,.25);border-radius:20px;padding:3px 10px;font-size:12px">${covName}</span>
+        <span style="background:rgba(255,255,255,.25);border-radius:20px;padding:3px 10px;font-size:12px">${attName}</span>
+        ${a.status==='completed'?'<span style="background:rgba(255,255,255,.25);border-radius:20px;padding:3px 10px;font-size:12px">✓ พบแพทย์แล้ว</span>':''}
+      </div>
+    </div>
+
+    <div class="card" style="margin:0 0 10px">
+      <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:10px;letter-spacing:.05em">ข้อมูลการนัด</div>
+      ${row('โรงพยาบาล',a.hospital_name)}
+      ${row('คลินิก/แผนก',a.clinic_name)}
+      ${row('แพทย์/นักกายภาพ',a.doctor_name)}
+      ${row('วัตถุประสงค์',a.purpose)}
+      ${a.appt_type==='telemedicine'&&a.tele_channel?row('ช่องทาง',a.tele_channel+(a.tele_id?' — '+a.tele_id:'')):'' }
+    </div>`;
+
+  if(a.need_blood_test||a.need_specimen||a.need_fasting||a.need_bring_med||a.preparation_note){
+    html+=`<div class="card" style="margin:0 0 10px">
+      <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:10px;letter-spacing:.05em">การเตรียมตัว</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:${a.preparation_note?'8px':'0'}">
+        ${a.need_blood_test?'<span class="prep-tag">🩸 เจาะเลือด</span>':''}
+        ${a.need_specimen?'<span class="prep-tag">🧪 สิ่งส่งตรวจ</span>':''}
+        ${a.need_fasting?'<span class="prep-tag">🚫 งดน้ำงดอาหาร</span>':''}
+        ${a.need_bring_med?'<span class="prep-tag">💊 นำยาไปด้วย</span>':''}
+      </div>
+      ${a.preparation_note?`<div style="font-size:13px;color:var(--text2)">${a.preparation_note}</div>`:''}
+    </div>`;
+  }
+
+  if(a.appointment_image){
+    html+=`<div class="card" style="margin:0 0 10px">
+      <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:8px">รูปใบนัด</div>
+      <img src="${a.appointment_image}" style="width:100%;border-radius:var(--rs);max-height:300px;object-fit:contain" onclick="window.open('${a.appointment_image}','_blank')">
+    </div>`;
+  }
+
+  if(a.status==='completed'&&(a.visit_note||a.next_appt_date)){
+    html+=`<div class="card" style="margin:0 0 10px;border-color:var(--green)">
+      <div style="font-size:12px;font-weight:600;color:var(--green-d);margin-bottom:8px">✓ ผลการพบแพทย์</div>
+      ${a.visit_note?`<div style="font-size:13px;color:var(--text);margin-bottom:8px">${a.visit_note}</div>`:''}
+      ${a.next_appt_date?`<div style="font-size:12px;color:var(--green-d);font-weight:500">📅 นัดครั้งต่อไป: ${new Date(a.next_appt_date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})}${a.next_appt_time?' '+a.next_appt_time.substring(0,5)+' น.':''}</div>`:''}
+      ${a.next_appt_note?`<div style="font-size:12px;color:var(--text2)">${a.next_appt_note}</div>`:''}
+    </div>`;
+  }
+
+  if(a.notes){
+    html+=`<div class="card" style="margin:0 0 10px">
+      <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:6px">หมายเหตุ</div>
+      <div style="font-size:13px;color:var(--text2)">${a.notes}</div>
+    </div>`;
+  }
+
+  // Action buttons
+  if(a.status!=='completed'){
+    html+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px">
+      <button class="btn bamb" onclick="openResultModal('${a.id}')">
+        ✓ บันทึกผลพบแพทย์
+      </button>
+      <button class="btn bred" onclick="cancelAppt('${a.id}')">
+        ยกเลิกนัด
+      </button>
+    </div>`;
+  }
+
+  document.getElementById('detail-body').innerHTML=html;
+  showPage('detail');
+}
+
+function row(label,val){
+  if(!val)return'';
+  return`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">
+    <span style="color:var(--text2)">${label}</span>
+    <span style="font-weight:500;text-align:right;max-width:220px">${val}</span>
+  </div>`;
+}
+
+// ─── FORM ───
+function showFormNew(){
+  editingId=null;selectedImageFile=null;currentImageUrl=null;
+  document.getElementById('form-title').textContent='เพิ่มนัดหมาย';
+  document.getElementById('del-section').style.display='none';
+  // Reset form
+  const now=new Date();
+  document.getElementById('f-date').value='';
+  document.getElementById('f-time').value='09:00';
+  ['f-hospital','f-clinic','f-doctor','f-purpose','f-tele-channel','f-tele-id','f-prep-note','f-notes'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.value='';
+  });
+  ['f-blood-test','f-specimen','f-fasting','f-bring-med'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.checked=false;
+  });
+  selRByVal('appt-type-g','🏥 ไปพบที่ รพ.');
+  selRByVal('attendance-g','นำผู้ป่วยไปด้วย');
+  selRByVal('reminder-g','3 วัน');
+  selRByVal('got-med-g','ไม่มียาใหม่');
+  document.getElementById('tele-opts').style.display='none';
+  const prev=document.getElementById('img-preview');
+  prev.src='';prev.style.display='none';
+  document.getElementById('img-remove-btn').style.display='none';
+  document.getElementById('upload-box').style.display='block';
+  showPage('form');
+}
+
+function editCurrentAppt(){
+  const a=currentAppts.find(x=>x.id===currentDetailId);
+  if(!a)return;
+  editingId=a.id;
+  document.getElementById('form-title').textContent='แก้ไขนัดหมาย';
+  document.getElementById('del-section').style.display='block';
+  const ss=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
+  ss('f-date',a.appt_date);
+  ss('f-time',a.appt_time?.substring(0,5)||'');
+  ss('f-hospital',a.hospital_name);ss('f-clinic',a.clinic_name);
+  ss('f-doctor',a.doctor_name);ss('f-purpose',a.purpose);
+  ss('f-tele-channel',a.tele_channel);ss('f-tele-id',a.tele_id);
+  ss('f-prep-note',a.preparation_note);ss('f-notes',a.notes);
+  document.getElementById('f-blood-test').checked=a.need_blood_test||false;
+  document.getElementById('f-specimen').checked=a.need_specimen||false;
+  document.getElementById('f-fasting').checked=a.need_fasting||false;
+  document.getElementById('f-bring-med').checked=a.need_bring_med||false;
+  selRByVal('appt-type-g',a.appt_type==='telemedicine'?'💻 Telemedicine':'🏥 ไปพบที่ รพ.');
+  selRByVal('attendance-g',a.attendance_type==='caregiver_only'?'ผู้ดูแลไปแทน':'นำผู้ป่วยไปด้วย');
+  selRByVal('reminder-g',a.reminder_days===1?'1 วัน':a.reminder_days===0?'ไม่แจ้งเตือน':'3 วัน');
+  document.getElementById('tele-opts').style.display=a.appt_type==='telemedicine'?'block':'none';
+  currentImageUrl=a.appointment_image||null;
+  if(currentImageUrl){
+    const prev=document.getElementById('img-preview');
+    prev.src=currentImageUrl;prev.style.display='block';
+    document.getElementById('upload-box').style.display='none';
+    document.getElementById('img-remove-btn').style.display='block';
+  } else {
+    document.getElementById('img-preview').style.display='none';
+    document.getElementById('upload-box').style.display='block';
+    document.getElementById('img-remove-btn').style.display='none';
+  }
+  showPage('form');
+}
+
+function showTypeOpts(){
+  const sel=document.querySelector('#appt-type-g .rbtn.sel')?.textContent.trim()||'';
+  document.getElementById('tele-opts').style.display=sel.includes('Tele')?'block':'none';
+}
+
+async function saveAppt(){
+  const date=document.getElementById('f-date').value;
+  const hospital=document.getElementById('f-hospital').value.trim();
+  const purpose=document.getElementById('f-purpose').value.trim();
+  if(!date){showToast('กรุณาระบุวันที่นัด');return;}
+  if(!hospital){showToast('กรุณาระบุโรงพยาบาล');return;}
+
+  const btn=document.getElementById('save-btn');
+  btn.textContent='กำลังบันทึก...';
+
+  // Upload image if selected
+  let imageUrl=currentImageUrl||null;
+  if(selectedImageFile){
+    try{
+      const fname=`${currentResId}_${Date.now()}.jpg`;
+      const{data:upData,error:upErr}=await sb.storage
+        .from('appointment-images').upload(fname,selectedImageFile,{contentType:'image/jpeg',upsert:true});
+      if(!upErr){
+        const{data:urlData}=sb.storage.from('appointment-images').getPublicUrl(fname);
+        imageUrl=urlData.publicUrl;
+      }
+    }catch(e){console.warn('image upload:',e);}
+  }
+
+  const typeSel=document.querySelector('#appt-type-g .rbtn.sel')?.textContent.trim()||'';
+  const attSel=document.querySelector('#attendance-g .rbtn.sel')?.textContent.trim()||'';
+  const remSel=document.querySelector('#reminder-g .rbtn.sel')?.textContent.trim()||'';
+
+  const payload={
+    resident_id:currentResId,
+    appt_date:date,
+    appt_time:document.getElementById('f-time').value||null,
+    hospital_name:hospital,
+    clinic_name:document.getElementById('f-clinic').value.trim()||null,
+    doctor_name:document.getElementById('f-doctor').value.trim()||null,
+    purpose:purpose||null,
+    appt_type:typeSel.includes('Tele')?'telemedicine':'in_person',
+    tele_channel:document.getElementById('f-tele-channel').value.trim()||null,
+    tele_id:document.getElementById('f-tele-id').value.trim()||null,
+    attendance_type:attSel==='ผู้ดูแลไปแทน'?'caregiver_only':'patient',
+    need_blood_test:document.getElementById('f-blood-test').checked,
+    need_specimen:document.getElementById('f-specimen').checked,
+    need_fasting:document.getElementById('f-fasting').checked,
+    need_bring_med:document.getElementById('f-bring-med').checked,
+    preparation_note:document.getElementById('f-prep-note').value.trim()||null,
+    appointment_image:imageUrl,
+    reminder_days:remSel==='1 วัน'?1:remSel==='ไม่แจ้งเตือน'?0:3,
+    notes:document.getElementById('f-notes').value.trim()||null,
+    status:'scheduled',
+    updated_at:new Date().toISOString(),
+  };
+
+  const{error}=editingId
+    ?await sb.from('hospital_appointments').update(payload).eq('id',editingId)
+    :await sb.from('hospital_appointments').insert(payload);
+
+  btn.textContent='บันทึกนัดหมาย';
+  if(error){showToast('เกิดข้อผิดพลาด: '+error.message);return;}
+  showToast(editingId?'แก้ไขนัดหมายสำเร็จ ✓':'เพิ่มนัดหมายสำเร็จ ✓');
+  editingId=null;
+  await loadAppts();
+  showPage('list');
+}
+
+// ─── RESULT MODAL ───
+function openResultModal(id){
+  const a=currentAppts.find(x=>x.id===id);
+  if(!a)return;
+  currentDetailId=id;
+  document.getElementById('result-appt-info').textContent=
+    (a.hospital_name||'')+(a.doctor_name?' · แพทย์: '+a.doctor_name:'')+
+    (a.appt_date?' · '+new Date(a.appt_date+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'');
+  document.getElementById('r-note').value='';
+  document.getElementById('r-next-date').value='';
+  document.getElementById('r-next-time').value='';
+  document.getElementById('r-next-note').value='';
+  selRByVal('got-med-g','ไม่มียาใหม่');
+  document.getElementById('med-reminder').style.display='none';
+  document.getElementById('modal-result').classList.add('open');
+  // Listen for got-med changes
+  document.querySelectorAll('#got-med-g .rbtn').forEach(b=>{
+    b.onclick=function(){
+      selRByVal('got-med-g',this.textContent.trim());
+      document.getElementById('med-reminder').style.display=
+        this.textContent.trim()==='มียาใหม่/เปลี่ยนยา'?'block':'none';
+    };
+  });
+}
+
+async function saveResult(){
+  const note=document.getElementById('r-note').value.trim();
+  const nextDate=document.getElementById('r-next-date').value;
+  const nextTime=document.getElementById('r-next-time').value;
+  const nextNote=document.getElementById('r-next-note').value.trim();
+
+  const btn=document.getElementById('result-save-btn');
+  btn.textContent='กำลังบันทึก...';
+
+  const{error}=await sb.from('hospital_appointments').update({
+    status:'completed',
+    visit_note:note||null,
+    next_appt_date:nextDate||null,
+    next_appt_time:nextTime||null,
+    next_appt_note:nextNote||null,
+    updated_at:new Date().toISOString(),
+  }).eq('id',currentDetailId);
+
+  btn.textContent='บันทึกผลการพบแพทย์';
+  if(error){showToast('เกิดข้อผิดพลาด: '+error.message);return;}
+
+  // If next appointment, create new record
+  if(nextDate){
+    const cur=currentAppts.find(x=>x.id===currentDetailId);
+    if(cur){
+      await sb.from('hospital_appointments').insert({
+        resident_id:currentResId,
+        appt_date:nextDate,
+        appt_time:nextTime||null,
+        hospital_name:cur.hospital_name,
+        clinic_name:cur.clinic_name,
+        doctor_name:cur.doctor_name,
+        purpose:nextNote||cur.purpose,
+        appt_type:cur.appt_type,
+        attendance_type:cur.attendance_type,
+        reminder_days:cur.reminder_days||3,
+        status:'scheduled',
+      });
+    }
+  }
+
+  closeModal('modal-result');
+  showToast('บันทึกผลพบแพทย์สำเร็จ ✓'+(nextDate?' และสร้างนัดต่อไปแล้วค่ะ':''));
+  await loadAppts();
+  showPage('list');
+}
+
+// ─── CANCEL / DELETE ───
+async function cancelAppt(id){
+  document.getElementById('confirm-msg').textContent='ต้องการยกเลิกนัดหมายนี้หรือไม่?';
+  document.getElementById('confirm-ok').onclick=async()=>{
+    await sb.from('hospital_appointments').update({status:'cancelled'}).eq('id',id);
+    closeModal('modal-confirm');showToast('ยกเลิกนัดหมายแล้ว');
+    await loadAppts();showPage('list');
+  };
+  document.getElementById('modal-confirm').classList.add('open');
+}
+
+function confirmDel(){
+  document.getElementById('confirm-msg').textContent='ต้องการลบนัดหมายนี้ถาวรหรือไม่?';
+  document.getElementById('confirm-ok').onclick=async()=>{
+    await sb.from('hospital_appointments').delete().eq('id',editingId);
+    closeModal('modal-confirm');showToast('ลบนัดหมายแล้ว');
+    editingId=null;await loadAppts();showPage('list');
+  };
+  document.getElementById('modal-confirm').classList.add('open');
+}
+
+// ─── IMAGE ───
+function previewImage(input){
+  const file=input.files?.[0];
+  if(!file)return;
+  selectedImageFile=file;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const prev=document.getElementById('img-preview');
+    prev.src=e.target.result;prev.style.display='block';
+    document.getElementById('upload-box').style.display='none';
+    document.getElementById('img-remove-btn').style.display='block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage(){
+  selectedImageFile=null;currentImageUrl=null;
+  const prev=document.getElementById('img-preview');
+  prev.src='';prev.style.display='none';
+  document.getElementById('upload-box').style.display='block';
+  document.getElementById('img-remove-btn').style.display='none';
+  document.getElementById('img-input').value='';
+}
+
+// ─── HELPERS ───
+function selR(gid,el){
+  document.querySelectorAll('#'+gid+' .rbtn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function selRByVal(gid,val){
+  document.querySelectorAll('#'+gid+' .rbtn').forEach(b=>{
+    b.classList.toggle('sel',b.textContent.trim()===val);
+  });
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});
+});
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// Override fab to open form properly
+document.getElementById('add-fab').onclick=()=>showFormNew();
+</script>
+</body>
+</html>
